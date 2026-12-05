@@ -29,6 +29,18 @@ The script uses the checked-in Kotlin Toolchain wrapper, runs build and tests, b
 
 CI and releases also run `./scripts/verify-update-download.ps1` after packaging. This network-only gate compiles `UpdateDownloadProbe.java` against the executable JAR's bundled libraries, checks GitHub and downloads/reverifies the latest published stable MSI through the production updater service. Its isolated files stay under `build/updater-verification`; it opens no app/installer and touches no user profile. The gate needs JDK 21 and reachable GitHub/CDN servers. It is not proof of native dialog, UAC or installed-runtime interaction.
 
+## v0.3.8 published verification
+
+Immutable stable [v0.3.8](https://github.com/BharathKmalviya/Aggressive-Pomodoro/releases/tag/v0.3.8) was published at `2026-12-05T07:49:41Z` from `7ea504e55f044517750990e3fe6d77bd23d39973`. Windows CI `47495663442` and the [release workflow](https://github.com/BharathKmalviya/Aggressive-Pomodoro/actions/runs/47495663349) passed, including all 167 tests (43 shared, 124 desktop) and every packaging, install, upgrade, updater-download, checksum and license gate. Latest-release and tag readback matched. Independently downloaded assets matched the checksum manifest and published digests:
+
+| Asset | Bytes | SHA-256 |
+| --- | ---: | --- |
+| AggressivePomodoro-0.3.8.msi | 105,157,528 | `147339f028a4782c2f295dc7e2dd5dca955e4b6444bb31fd387e410faafe60c6` |
+| SHA256SUMS.txt | 96 | `840a2f05254763d9336798ba8c67bbff2a27a4ae0d7840d89d1ea9a9e31f79ca` |
+| LICENSE | 1,072 | `cc9829233de2b0ba9f107178cf4da58612848a70f07b2344eab1f1ec6df1f3fc` |
+
+No installer or app was run locally. Manual Windows acceptance remains pending and the OpenSpec change stays open.
+
 ## v0.3.7 published verification
 
 Immutable stable [v0.3.7](https://github.com/BharathKmalviya/Aggressive-Pomodoro/releases/tag/v0.3.7) was published at `2026-10-22T12:51:51Z` (2026-10-22 18:21:51 IST) from `e3635d1ea26350449c4663108757f14de3f2e7b9`. [Windows CI](https://github.com/BharathKmalviya/Aggressive-Pomodoro/actions/runs/39781326390) and the [release workflow](https://github.com/BharathKmalviya/Aggressive-Pomodoro/actions/runs/39781326281) passed all 166 tests (43 shared, 123 desktop; no failures), runtime packaging, full packaged-updater download/reverification, clean MSI installation/launch, second-launch acknowledgement, v0.1.0 baseline upgrade/manual-pause/task/history preservation, checksum and pinned MIT License gates. Both packaged updater probes downloaded and reverified the complete public v0.3.6 MSI.
