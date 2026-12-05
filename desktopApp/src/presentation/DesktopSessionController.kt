@@ -137,6 +137,15 @@ class DesktopSessionController(
         } catch (error: Exception) {
             System.err.println("Completion alert unavailable: ${error.message}")
         }
+        dismissAutomaticCompletion()
+    }
+
+    // Automatic mode needs no review: sound once and keep going. A waiting timer still needs the user.
+    private fun dismissAutomaticCompletion() {
+        val session = product.session
+        if (!session.settings.automaticTransitions || session.status == SessionStatus.WAITING) return
+        product = ProductEngine.reduce(product, ProductCommand.Session(SessionCommand.Acknowledge), now, localDate())
+        writes.trySend(SaveRequest(product))
     }
 
     suspend fun close(beforeClose: suspend () -> Unit = {}) {

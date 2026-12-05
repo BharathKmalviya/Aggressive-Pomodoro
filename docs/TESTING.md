@@ -118,9 +118,9 @@ Run `./kotlin.bat build`, `./kotlin.bat test`, and `./kotlin.bat run -m desktopA
 | Start and pause | Start focus, wait about 10 seconds, pause, wait 10 more, resume | Display does not count down while paused; it resumes from the same remaining time. |
 | Button sounds | With button clicks enabled, use Start, Pause, Resume, Settings, and task controls; then disable button clicks and repeat | Short clicks are audible only when enabled. Completion sound setting remains independent. |
 | Completion sound | Enable completion sound, finish a 1-minute focus. Disable it and finish another | Audible completion cue only when enabled; visual dialog appears in both cases. |
-| Automatic transition | Leave automatic transitions enabled and finish focus | Short break starts while the focus-complete dialog stays visible. |
+| Automatic transition | Leave automatic transitions enabled and finish focus, then the break | Each completion sounds once, the next phase starts, no dialog or repeat reminder appears. |
 | Confirmation transition | Disable automatic transitions, finish a break, then acknowledge | Next focus remains stopped until the dialog's start action. |
-| Unattended limit | In automatic mode, let focus and its next short break finish without acknowledging the first dialog | Two completion events remain; another focus timer does not start until both are acknowledged. |
+| Unattended limit | Disable lock pause, lock Windows, let focus and its short break finish, unlock | Two completion events remain; another focus timer does not start until both are acknowledged. |
 | Focus cycle | Complete four 1-minute focus blocks and their intervening breaks | Fourth completed focus leads to a long break; skipped focus never increments the count. |
 | Reset and skip | While running, use Reset and Skip and cancel once, then confirm | Cancel preserves timer; reset returns the latest saved full duration; skip advances without focus credit. |
 | Tasks and report | Add a task with estimate 2, select it, complete focus, then open Reports | Task shows 1/2; today's block and minutes increase once. Skipping does not add credit. |
@@ -231,7 +231,7 @@ Use 1-minute durations for these checks. Save refreshes an idle block immediatel
 | Scenario | Steps | Expected result |
 | --- | --- | --- |
 | Alarm preview | Open Settings and press TEST FOCUS ALARM or TEST BREAK ALARM, including with completion sound disabled; press repeatedly | A distinct multi-pulse alarm plays without stacked clips. Preview does not complete a phase or change sound settings. |
-| Persistent pressure | Enable aggressive reminders and completion sound. Finish focus and leave its dialog open for 25 seconds | Initial alarm, then reminders about ten seconds apart. Counts/task credit stay unchanged; the dialog identifies the completed phase and current phase/countdown. |
+| Persistent pressure | Disable automatic transitions. Enable aggressive reminders and completion sound. Finish focus and leave its dialog open for 25 seconds | Initial alarm, then reminders about ten seconds apart. Counts/task credit stay unchanged; the dialog identifies the completed phase and current phase/countdown. |
 | Immediate mute | During a sounding completion, use its mute action and wait 15 seconds | Current alarm stops, future reminders stay silent, dialog remains visible, and completion sound is off in Settings. |
 | Reminder opt-out | Disable aggressive reminders while keeping completion sound enabled, then finish a phase and wait 25 seconds | One completion sound, persistent dialog, no periodic reminder. |
 | Acknowledge | Acknowledge the last pending alert; wait at least 12 seconds before another completion | Alarm stops and no reminders remain for the acknowledged event. |

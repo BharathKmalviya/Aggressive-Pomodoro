@@ -71,7 +71,7 @@ The application SHALL default to aggressive reminders that repeat attention and 
 - **THEN** current playback stops, later reminders remain visual only, and the saved sound preference is disabled
 
 ### Requirement: Phase-completion alert
-The application SHALL show a clearly labeled completion dialog for every focus or break phase that ends while the application is running. It SHALL play an audible cue when sound is enabled and request desktop attention when the window is hidden or unfocused. The dialog SHALL remain discoverable until acknowledged, even when system notification or sound delivery is unavailable.
+The application SHALL show a clearly labeled completion dialog for every focus or break phase that ends and needs user review. In automatic mode on an available desktop it SHALL instead deliver one alert and dismiss the event without a dialog or repeat reminders. It SHALL play an audible cue when sound is enabled and request desktop attention when the window is hidden or unfocused. The dialog SHALL remain discoverable until acknowledged, even when system notification or sound delivery is unavailable.
 
 #### Scenario: Focus ends in background
 - **WHEN** a focus phase ends while the window is minimized or hidden in the notification area
@@ -82,18 +82,18 @@ The application SHALL show a clearly labeled completion dialog for every focus o
 - **THEN** the visual dialog still appears and the timer transition still follows the selected setting
 
 ### Requirement: Configurable transition mode
-The application SHALL offer an automatic mode, enabled by default, and a confirmation mode. In automatic mode the next phase SHALL start at completion while the completion dialog is shown. In confirmation mode the next phase SHALL remain idle until the user confirms start from the dialog. This preference SHALL apply to both focus-to-break and break-to-focus transitions.
+The application SHALL offer an automatic mode, enabled by default, and a confirmation mode. In automatic mode the next phase SHALL start at completion with one alert and no dialog to acknowledge. In confirmation mode the next phase SHALL remain idle until the user confirms start from the dialog. This preference SHALL apply to both focus-to-break and break-to-focus transitions.
 
 #### Scenario: Automatic focus-to-break transition
 - **WHEN** a focus phase ends with automatic mode enabled
-- **THEN** the next break begins immediately and a focus-complete dialog is displayed
+- **THEN** the next break begins immediately, one alert sounds and no dialog is displayed
 
 #### Scenario: Confirmation mode
 - **WHEN** a break ends with confirmation mode enabled
 - **THEN** the next focus phase remains idle until the user starts it from the break-complete dialog
 
 ### Requirement: Bounded unattended progression
-The application SHALL avoid unbounded automatic cycles while a completion dialog remains unacknowledged. If the automatically started phase also ends before acknowledgement, the application SHALL stop at its completion, retain both completion events for review, and wait for acknowledgement before starting another phase.
+The application SHALL avoid unbounded automatic cycles while completions cannot be delivered because the desktop is unavailable. If the automatically started phase also ends before acknowledgement, the application SHALL stop at its completion, retain both completion events for review, and wait for acknowledgement before starting another phase.
 
 #### Scenario: Unattended short break ends
 - **WHEN** an automatic short break ends while its preceding focus-complete dialog is still unacknowledged

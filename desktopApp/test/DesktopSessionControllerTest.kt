@@ -33,7 +33,8 @@ class DesktopSessionControllerTest {
         try {
             for (behavior in CloseBehavior.entries) {
                 val store = AppStore(directory.resolve("session.properties"))
-                val fixture = Fixture(settings = TimerSettings(focusMinutes = 1, closeBehavior = behavior), store = store)
+                val fixture = Fixture(settings = TimerSettings(focusMinutes = 1, closeBehavior = behavior,
+                    automaticTransitions = false), store = store)
                 val controller = fixture.controller
                 try {
                     controller.dispatchTask(TaskCommand.Add("Preserve work through tray exit", 2))
@@ -110,14 +111,14 @@ class DesktopSessionControllerTest {
             controller.dispatchSession(SessionCommand.SkipPhase(1))
             assertEquals(Phase.SHORT_BREAK, controller.state.phase)
             assertEquals(SessionStatus.RUNNING, controller.state.status)
-            assertEquals(1, controller.state.pending.size)
+            assertTrue(controller.state.pending.isEmpty())
             assertEquals(1, controller.state.completedFocus)
         } finally { controller.close() }
     }
 
     @Test fun trayPauseResumeAndSavedTogglesRetainProgressOwnershipAndPendingEvents() = runBlocking {
         val store = MemoryStore()
-        val fixture = Fixture(store = store)
+        val fixture = Fixture(settings = TimerSettings(focusMinutes = 1, automaticTransitions = false), store = store)
         val controller = fixture.controller
         try {
             controller.dispatchTask(TaskCommand.Add("Stay with this task", 1))
@@ -212,7 +213,7 @@ class DesktopSessionControllerTest {
             fixture.at(600_000) // no ticks during sleep
             assertTrue(controller.updateDesktopAvailability(true))
             assertEquals(1, fixture.alerts.size)
-            assertEquals(1, controller.state.pending.size)
+            assertTrue(controller.state.pending.isEmpty())
             assertEquals(Phase.SHORT_BREAK, controller.state.phase)
             assertEquals(SessionStatus.RUNNING, controller.state.status)
             assertEquals(660_000L, controller.state.deadlineMonotonicMs)
@@ -499,7 +500,7 @@ class DesktopSessionControllerTest {
     }
 
     @Test fun remindersRepeatAtTenSecondsWithoutChangingCompletionCredit() = runBlocking {
-        val fixture = Fixture()
+        val fixture = Fixture(settings = TimerSettings(focusMinutes = 1, automaticTransitions = false))
         val controller = fixture.controller
         controller.dispatchSession(SessionCommand.Start)
         fixture.tick(60_000)
@@ -515,41 +516,45 @@ class DesktopSessionControllerTest {
     }
 
     @Test fun delayedWaitingChecksSendOneReminderAndNewCompletionsTakePriority() = runBlocking {
-        val fixture = Fixture()
+        val fixture = Fixture(settings = TimerSettings(focusMinutes = 1, shortBreakMinutes = 1, pauseWhenLocked = false))
         fixture.controller.dispatchSession(SessionCommand.Start)
+        fixture.controller.updateDesktopAvailability(false)
         fixture.tick(60_000)
         fixture.tick(120_000)
-        assertEquals(listOf(Phase.FOCUS, Phase.SHORT_BREAK), fixture.alerts.map { it.first.phase })
+        fixture.controller.updateDesktopAvailability(true)
         fixture.tick(600_000)
         fixture.tick(600_001)
-        assertEquals(listOf(Phase.FOCUS, Phase.SHORT_BREAK, Phase.FOCUS), fixture.alerts.map { it.first.phase })
+        assertEquals(listOf(Phase.FOCUS, Phase.FOCUS), fixture.alerts.map { it.first.phase })
         assertEquals(2, fixture.controller.state.pending.size)
         assertEquals(1, fixture.controller.product.history.on("2026-09-28").sessions)
         fixture.controller.close()
     }
 
     @Test fun acknowledgementResetsRemainingQueueIntervalAndStopsWhenEmpty() = runBlocking {
-        val fixture = Fixture()
+        val fixture = Fixture(settings = TimerSettings(focusMinutes = 1, shortBreakMinutes = 1, pauseWhenLocked = false))
         val controller = fixture.controller
         controller.dispatchSession(SessionCommand.Start)
+        controller.updateDesktopAvailability(false)
         fixture.tick(60_000)
         fixture.tick(120_000)
+        controller.updateDesktopAvailability(true)
         fixture.at(129_000)
         controller.dispatchSession(SessionCommand.Acknowledge)
         fixture.tick(138_999)
-        assertEquals(2, fixture.alerts.size)
+        assertEquals(1, fixture.alerts.size)
         fixture.tick(139_000)
         assertEquals(Phase.SHORT_BREAK, fixture.alerts.last().first.phase)
         controller.dispatchSession(SessionCommand.Acknowledge)
         controller.dispatchSession(SessionCommand.Pause)
         fixture.tick(160_000)
-        assertEquals(3, fixture.alerts.size)
+        assertEquals(2, fixture.alerts.size)
         assertTrue(controller.state.pending.isEmpty())
         controller.close()
     }
 
     @Test fun mutedRemindersRemainVisualAndReminderSettingIsIndependent() = runBlocking {
-        val fixture = Fixture(settings = TimerSettings(focusMinutes = 1, soundEnabled = false))
+        val fixture = Fixture(settings = TimerSettings(focusMinutes = 1, soundEnabled = false,
+            automaticTransitions = false))
         val controller = fixture.controller
         controller.dispatchSession(SessionCommand.Start)
         fixture.tick(60_000)
@@ -593,7 +598,8 @@ class DesktopSessionControllerTest {
     }
 
     @Test fun throwingEffectsDoNotLoseCompletionOrPersistence() = runBlocking {
-        val fixture = Fixture(callback = { _, _ -> error("audio failed") })
+        val fixture = Fixture(settings = TimerSettings(focusMinutes = 1, automaticTransitions = false),
+            callback = { _, _ -> error("audio failed") })
         fixture.controller.dispatchSession(SessionCommand.Start)
         fixture.tick(60_000)
         fixture.tick(70_000)
@@ -697,12 +703,31 @@ class DesktopSessionControllerTest {
         }
     }
 
+    @Test fun automaticModeAlertsOnceAndKeepsCyclingWithoutReview() = runBlocking {
+        val fixture = Fixture()
+        val controller = fixture.controller
+        try {
+            controller.dispatchSession(SessionCommand.Start)
+            fixture.tick(60_000)
+            assertTrue(controller.state.pending.isEmpty())
+            assertEquals(Phase.SHORT_BREAK, controller.state.phase)
+            fixture.tick(70_000)
+            assertEquals(1, fixture.alerts.size)
+            fixture.tick(120_000)
+            assertEquals(listOf(Phase.FOCUS, Phase.SHORT_BREAK), fixture.alerts.map { it.first.phase })
+            assertEquals(Phase.FOCUS, controller.state.phase)
+            assertEquals(SessionStatus.RUNNING, controller.state.status)
+            assertTrue(controller.state.pending.isEmpty())
+        } finally { controller.close() }
+        assertTrue((fixture.store as MemoryStore).snapshots.last().session.pending.isEmpty())
+    }
+
     @Test fun completionEffectsAreEmittedOnceAndPersisted() = runBlocking {
         val directory = Files.createTempDirectory("pomodoro-controller-test")
         try {
             val store = AppStore(directory.resolve("session.properties"))
             val initial = ProductState(session = newSession(TimerSettings(
-                focusMinutes = 1, shortBreakMinutes = 1, longBreakMinutes = 1)))
+                focusMinutes = 1, automaticTransitions = false)))
             var time = 0L
             val alerts = mutableListOf<Phase>()
             val controller = DesktopSessionController(store, initial, { TimeMark(time, time) },
@@ -713,13 +738,9 @@ class DesktopSessionControllerTest {
             controller.tick()
             controller.tick()
             assertEquals(listOf(Phase.FOCUS), alerts)
-            assertEquals(SessionStatus.RUNNING, controller.state.status)
-            time = 120_000
-            controller.tick()
-            assertEquals(listOf(Phase.FOCUS, Phase.SHORT_BREAK), alerts)
             assertEquals(SessionStatus.WAITING, controller.state.status)
             controller.close()
-            assertEquals(2, store.load().session.pending.size)
+            assertEquals(1, store.load().session.pending.size)
         } finally {
             directory.toFile().deleteRecursively()
         }

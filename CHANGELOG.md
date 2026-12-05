@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.3.8
+
+- With **Start next phase automatically** on (the default), a finished focus or break now sounds once and the next phase starts. No **Acknowledge** popup and no repeat reminders.
+- The review popup and repeat reminders remain when automatic start is off, or when two completions build up while Windows is locked with lock pause disabled.
+- If you leave the PC unlocked and walk away, the timer keeps cycling and counts those focus blocks.
+- Sound, popup and transition behavior still need manual verification on Windows; the installer remains unsigned.
+
 ## 0.3.7
 
 - Add **Pause timer when Windows is locked** in Settings, enabled by default for new and existing profiles. Automatically resume only timers paused by lock detection; manually paused timers remain paused. Disable and save the option to keep counting while locked.

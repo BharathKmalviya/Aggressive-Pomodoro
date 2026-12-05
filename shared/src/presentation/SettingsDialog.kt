@@ -96,7 +96,7 @@ internal fun SettingsDialog(
                     else "Keep counting while Windows is locked. Completion alerts wait until you return.",
                     color = UiColor.muted, fontSize = 12.sp)
                 SettingToggle("Relentless completion reminders", reminders, { reminders = it })
-                Text("Demand attention every 10 seconds until the completion alert is acknowledged. Works independently of sound.",
+                Text("Only when automatic start is off: demand attention every 10 seconds until the completion alert is acknowledged. With automatic start on, you get one alert and no popup.",
                     color = UiColor.muted, fontSize = 12.sp)
                 SettingToggle("Play completion alarm", sound, { sound = it })
                 AlarmChoice("Focus completion sound", "TEST FOCUS ALARM", focusAlarm, {

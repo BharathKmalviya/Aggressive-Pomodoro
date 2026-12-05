@@ -221,7 +221,8 @@ internal fun TimerPanel(
             }
             Text("${state.completedFocus} blocks finished · ${state.focusInCycle}/${state.settings.longBreakEvery} toward long break",
                 color = UiColor.muted, fontSize = 12.sp)
-            Text(if (state.settings.aggressiveAlertsEnabled) "RELENTLESS ALERTS ON · every 10 seconds until acknowledged"
+            Text(if (state.settings.automaticTransitions) "AUTO START ON · next phase starts by itself"
+                else if (state.settings.aggressiveAlertsEnabled) "RELENTLESS ALERTS ON · every 10 seconds until acknowledged"
                 else "SINGLE ALERT · reminders disabled", color = accent, fontSize = 11.sp)
             state.message?.let { Text(it, color = accent, fontWeight = FontWeight.SemiBold) }
         }
