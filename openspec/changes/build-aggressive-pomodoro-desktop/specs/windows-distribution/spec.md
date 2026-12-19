@@ -45,7 +45,7 @@ About SHALL show the installed version and a link to the public GitHub repositor
 - **THEN** automatic discovery does not restart checking or discard that state, and installation remains explicit
 
 ### Requirement: Verified download and deliberate installation
-The update flow SHALL show download progress, support cancellation and retry, validate the exact versioned MSI against its SHA-256 checksum, and reject unexpected download locations or malformed release metadata. Installation SHALL require explicit user confirmation. Before opening the interactive Windows installer, the app SHALL reverify the file, save and back up local state, and keep persistence usable if preparation or launch fails. Windows packages SHALL preserve the published product UpgradeCode.
+The update flow SHALL show download progress, support cancellation and retry, validate the exact versioned MSI against its SHA-256 checksum, and reject unexpected download locations or malformed release metadata. Installation SHALL require explicit user confirmation. Before starting the installer, the app SHALL reverify the file, save and back up local state, and keep persistence usable if preparation or launch fails. Windows packages SHALL preserve the published product UpgradeCode.
 
 The download transport SHALL try alternate system-resolved server addresses when one connection fails, retain default HTTPS certificate/hostname verification and manual trusted redirects, and permit cancellation during connection or blocked body reads. The UI SHALL distinguish checksum fetch, connection, byte transfer and verification rather than implying a stalled transfer at 0%. Download errors SHALL provide actionable timeout/DNS/secure-connection feedback without signed URL details, and retry SHALL retain available release notes and metadata.
 
@@ -67,7 +67,11 @@ The download transport SHALL try alternate system-resolved server addresses when
 
 #### Scenario: Install a verified update
 - **WHEN** the user confirms installation of a verified newer release
-- **THEN** the app saves and backs up its local state, launches the Windows installer, and exits with installation/relaunch under the user's control
+- **THEN** the app saves and backs up its local state and exits, Windows Installer shows only progress and any permission prompt, and the app reopens
+
+#### Scenario: Installation is cancelled or fails
+- **WHEN** the user declines the permission prompt or Windows Installer fails
+- **THEN** the previous app reopens with its session intact
 
 #### Scenario: Install preparation fails
 - **WHEN** saving, backup, checksum verification, or installer launch fails

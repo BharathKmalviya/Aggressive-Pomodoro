@@ -44,24 +44,24 @@ internal fun UpdateDialog(
         UpdateStatus.AVAILABLE -> "NEW VERSION AVAILABLE"
         UpdateStatus.DOWNLOADING -> "DOWNLOADING UPDATE"
         UpdateStatus.READY -> "READY TO INSTALL"
-        UpdateStatus.INSTALLING -> "OPENING INSTALLER"
+        UpdateStatus.INSTALLING -> "UPDATING"
         UpdateStatus.ERROR -> "UPDATE NEEDS ATTENTION"
     }
 
     if (confirmInstall && state.status == UpdateStatus.READY) {
         AlertDialog(
             onDismissRequest = { confirmInstall = false },
-            title = { Text("INSTALL & EXIT?", fontWeight = FontWeight.Black) },
+            title = { Text("UPDATE & RESTART?", fontWeight = FontWeight.Black) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Your session will be saved, the Windows installer will open, and Aggressive Pomodoro will close. Follow the installer to finish the update.")
-                    Text("The timer cannot sound an alarm while the app is closed. Reopen it after installation to recover your session.",
+                    Text("Your session will be saved and Aggressive Pomodoro will close, update with a progress bar, and reopen. Windows may ask for permission once.")
+                    Text("The timer cannot sound an alarm while the update is installing. Your session is recovered when the app reopens.",
                         color = UiColor.focus, fontWeight = FontWeight.SemiBold)
                 }
             },
             confirmButton = {
                 Button(onClick = { confirmInstall = false; onInstall() }, shape = MaterialTheme.shapes.small) {
-                    Text("INSTALL & EXIT")
+                    Text("UPDATE & RESTART")
                 }
             },
             dismissButton = { TextButton(onClick = { confirmInstall = false }) { Text("KEEP FOCUSING") } },
@@ -81,10 +81,10 @@ internal fun UpdateDialog(
                         UpdateStatus.IDLE -> "Check GitHub for the latest Windows release when you're ready."
                         UpdateStatus.CHECKING -> "Looking for the latest Windows release on GitHub. You can close this dialog while the check finishes. Your timer keeps running."
                         UpdateStatus.UP_TO_DATE -> "You have the latest available version. Back to the work."
-                        UpdateStatus.AVAILABLE -> "Download the Windows installer now. Choose when to install it after the download finishes."
+                        UpdateStatus.AVAILABLE -> "Download the update now. Choose when to restart after the download finishes."
                         UpdateStatus.DOWNLOADING -> "Keep focusing. You can close this dialog while the download continues. Reopen it from About."
-                        UpdateStatus.READY -> "Your update is downloaded. Install it when you're ready to close the app."
-                        UpdateStatus.INSTALLING -> "Saving your session and opening the Windows installer."
+                        UpdateStatus.READY -> "Your update is downloaded. Restart when you're ready."
+                        UpdateStatus.INSTALLING -> "Saving your session, then installing. The app reopens by itself."
                         UpdateStatus.ERROR -> "The update could not finish. Your timer and saved work remain available."
                     })
                     when (state.status) {
@@ -135,7 +135,7 @@ internal fun UpdateDialog(
                 if (!working) {
                     val action = when (state.status) {
                         UpdateStatus.AVAILABLE -> "DOWNLOAD UPDATE"
-                        UpdateStatus.READY -> "INSTALL & EXIT"
+                        UpdateStatus.READY -> "UPDATE & RESTART"
                         UpdateStatus.ERROR -> if (canRetryDownload) "DOWNLOAD AGAIN" else "CHECK AGAIN"
                         else -> "CHECK FOR UPDATES"
                     }

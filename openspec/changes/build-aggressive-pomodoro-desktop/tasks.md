@@ -279,3 +279,10 @@ Section 28 publication verification (2026-10-22 IST): stable latest v0.3.7 was p
 - [x] 31.2 Build the package locally and confirm launch, HTTPS and installer size.
 - [ ] 31.3 Owner installs a release with the trimmed runtime and checks launch, sounds, tray and update check.
 - [x] 31.4 Publish v0.3.10 through the release workflow and verify the public release.
+
+## 32. One-step updates
+
+- [x] 32.1 Remove installer dialog pages; install the license as a file.
+- [x] 32.2 Update through a helper that waits for exit, installs with progress only and reopens; test it with a stand-in installer.
+- [ ] 32.3 Owner runs a real update and confirms the UAC prompt, progress bar and reopen, including a declined prompt.
+- [ ] 32.4 Publish v0.3.11 through the release workflow and verify the public release.

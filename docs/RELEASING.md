@@ -218,6 +218,10 @@ The [immutable stable v0.3.5 release](https://github.com/BharathKmalviya/Aggress
 
 Read-only Windows Installer metadata confirms ProductName AggressivePomodoro, ProductVersion 0.3.5 and unchanged UpgradeCode `{8B4BB341-127A-3A18-945B-B92F5C0CD1FD}`. Local executable JAR SHA-256 is `8bf1acfc82563b250daeb6879a2853013b71cf4ec032dca9d13865aba953d053`; inspection verified version, OkHttp/Okio dependencies and bundled Apache license/attribution. The full updater probe also passed twice on the development machine's affected route. No native app or installer was run there. For a failing v0.3.3/v0.3.4 updater, [download this MSI directly](https://github.com/BharathKmalviya/Aggressive-Pomodoro/releases/download/v0.3.5/AggressivePomodoro-0.3.5.msi), explicitly Exit, back up the profile and install once. Native updater/keyboard/scaling/UAC and earlier acceptance remain pending in [TESTING.md](TESTING.md#updater-connection-correction-checks--2026-10-09); snapshot format remains 3 and the OpenSpec change stays active.
 
+## v0.3.11 release scope
+
+On 2026-12-19 the owner requested a simpler update and then publication. Remove installer dialog pages, install the license as a file, and update through a helper that waits for exit, installs with progress only and reopens the app. Local verification: all 169 tests, including the helper with a stand-in installer, and an MSI with no Dialog table. Require every automated release workflow gate before publication. A real upgrade with the UAC prompt, progress bar and reopen remains manual.
+
 ## v0.3.10 release scope
 
 On 2026-12-19 the owner requested a smaller update download and then publication. Bundle only the required JDK modules and use LZX cabinet compression. Local package verification: all 168 tests, 73,081,300-byte installer, 134 MB app image, UI launch with no error output and an HTTPS update check on the trimmed runtime. Require the updater download on the packaged runtime and every automated release workflow gate before publication. Installed sound, tray and full update checks remain manual.

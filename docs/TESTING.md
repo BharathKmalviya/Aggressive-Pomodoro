@@ -71,7 +71,7 @@ Local Kotlin build and all **139 tests** (40 shared, 99 desktop; zero failures o
 | Failure and retry | Let a controlled timeout/offline download fail, reconnect, press Download Again | Error identifies the connection problem; primary button retries the checked release, secondary checks for a newer version; success clears the old error. |
 | Hidden dialog and completion | Close the dialog during download, let a phase finish, reopen the update from About/tray | Timer and completion review keep priority; download continues and its result remains available. |
 | Keyboard and scaling | Tab/Enter/Escape through download/error/notes at 100%, 150% and 200% display scaling | All actions are reachable and labels remain readable; dismissing does not install or cancel the download. |
-| Install and recovery | In a backed-up disposable profile confirm Install & Exit; separately cancel confirmation or exercise a save/launch failure | Confirmation cancellation keeps focusing. Success verifies, saves, backs up and opens interactive MSI/UAC, then exits. Failure leaves the app and saved work usable. |
+| Install and recovery | In a backed-up disposable profile confirm Update & Restart; separately cancel confirmation or exercise a save/launch failure | Confirmation cancellation keeps focusing. Success verifies, saves, backs up, exits, installs with a progress bar and reopens. Failure leaves the app and saved work usable. |
 
 These native checks remain pending. Network-only packaged download/reverification and socket/controller regressions are separate automated evidence; no native app or installer is launched on the development machine.
 
@@ -310,7 +310,7 @@ Use a disposable profile for installer/rollback checks. Do not downgrade a real 
 | Alert priority | Let a focus phase complete while the update dialog or install confirmation is open | Completion alert takes priority; download continues if already started; installation does not happen. |
 | Changed installer | Download, alter the cached MSI, then confirm installation in a disposable profile | Hash verification prevents Windows Installer opening; app stays usable and offers redownload. |
 | Save / launch failure | Make disposable profile backup destination unwritable or simulate failed launcher with tests, then install | Failure remains visible, app and timer stay available, no unsaved-state shutdown occurs; fixing the issue allows retry. |
-| Interactive upgrade | Back up disposable profile, start a task, download and confirm INSTALL & EXIT | Snapshot is saved and backup created before app exits. Windows installer/UAC remains interactive. Reopen manually; upgraded version, tasks, history, and session recover correctly. |
+| Interactive upgrade | Back up disposable profile, start a task, download and confirm UPDATE & RESTART; repeat and decline the UAC prompt | Snapshot is saved and backup created before app exits. Only the UAC prompt and a progress bar appear, with no setup pages; the app reopens with the new version, tasks, history and session. After declining, the old version reopens. |
 | Restart before installing | Finish download, exit normally, restart | A new manual check/download is required before installation; an old cache file alone cannot authorize execution. |
 
 Release CI separately exercises clean installation and the immutable v0.1.0 MSI upgrade path. That process smoke evidence does not verify interactive UAC, default-browser launch, audible reminders, or keyboard behavior.

@@ -19,7 +19,7 @@ fun openProjectPage(url: String) {
     Desktop.getDesktop().browse(uri)
 }
 
-/** Called after the controller's final save, before the interactive installer is opened. */
+/** Called after the controller's final save, before the installer is started. */
 fun backupBeforeUpdate(directory: Path, currentVersion: String, nextVersion: String): Path {
     val versionPattern = Regex("[0-9]+\\.[0-9]+\\.[0-9]+")
     require(versionPattern.matches(currentVersion) && versionPattern.matches(nextVersion))
@@ -37,15 +37,47 @@ fun backupBeforeUpdate(directory: Path, currentVersion: String, nextVersion: Str
     }
 }
 
+/**
+ * Waits for this app to exit, runs Windows Installer with only a progress bar, then reopens the app.
+ * It reopens after a cancelled or failed install too, so the user is never left without the app.
+ * Values travel as environment variables so paths are never parsed as script. No double quotes here:
+ * Windows argument quoting would not preserve them.
+ */
+private val INSTALL_SCRIPT = listOf(
+    "Wait-Process -Id (\$env:POMODORO_WAIT -split ',') -Timeout 60 -ErrorAction SilentlyContinue",
+    "\$q = [char]34",
+    "try { Start-Process -FilePath \$env:POMODORO_MSIEXEC -Wait " +
+        "-ArgumentList ('/i ' + \$q + \$env:POMODORO_MSI + \$q + ' /passive /norestart') } catch {}",
+    "if (\$env:POMODORO_APP) { Start-Process -FilePath \$env:POMODORO_APP }",
+).joinToString("; ")
+
+internal fun installHelper(powershell: Path, msiexec: Path, installer: Path, app: Path?, waitFor: List<Long>) =
+    ProcessBuilder(powershell.toString(), "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
+        "-Command", INSTALL_SCRIPT).apply {
+        val environment = environment()
+        // A PowerShell 7 module path inherited from a terminal breaks Windows PowerShell's own modules.
+        environment.keys.removeAll { it.equals("PSModulePath", ignoreCase = true) }
+        environment["POMODORO_WAIT"] = waitFor.joinToString(",")
+        environment["POMODORO_MSIEXEC"] = msiexec.toString()
+        environment["POMODORO_MSI"] = installer.toAbsolutePath().toString()
+        environment["POMODORO_APP"] = app?.toString().orEmpty()
+        redirectOutput(ProcessBuilder.Redirect.DISCARD)
+        redirectError(ProcessBuilder.Redirect.DISCARD)
+    }
+
 fun launchWindowsInstaller(installer: Path) {
     if (!System.getProperty("os.name").startsWith("Windows", ignoreCase = true))
         throw IOException("This installer requires Windows.")
     if (!Files.isRegularFile(installer) || !installer.fileName.toString().endsWith(".msi"))
         throw IOException("The verified installer is missing. Download the update again.")
-    val executable = Path.of(System.getenv("SystemRoot") ?: "C:\\Windows", "System32", "msiexec.exe")
+    val system = Path.of(System.getenv("SystemRoot") ?: "C:\\Windows", "System32")
+    val current = ProcessHandle.current()
+    // A packaged app is a launcher process plus a child of the same executable; both hold its files.
+    val launcher = current.parent().filter { it.info().command() == current.info().command() }
+    val waitFor = listOfNotNull(current.pid(), launcher.map { it.pid() }.orElse(null))
     try {
-        // Argument array preserves spaces without a shell; leave installation and UAC interactive.
-        ProcessBuilder(executable.toString(), "/i", installer.toAbsolutePath().toString()).start()
+        installHelper(system.resolve("WindowsPowerShell\\v1.0\\powershell.exe"), system.resolve("msiexec.exe"),
+            installer, System.getProperty("jpackage.app-path")?.let(Path::of), waitFor).start()
     } catch (error: Exception) {
         throw IOException("Windows Installer could not start. Your app is still open; try again.", error)
     }

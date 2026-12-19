@@ -36,6 +36,8 @@ try {
     New-Item -ItemType Directory -Force $inputDir, $artifactDir | Out-Null
     Copy-Item -LiteralPath $jar -Destination (Join-Path $inputDir 'desktopApp-jvm-executable.jar')
     Copy-Item -LiteralPath (Join-Path $repo 'LICENSE') -Destination (Join-Path $artifactDir 'LICENSE')
+    # Installed beside the app, so the installer needs no license page.
+    Copy-Item -LiteralPath (Join-Path $repo 'LICENSE') -Destination (Join-Path $inputDir 'LICENSE.txt')
 
     & jpackage --type app-image --name AggressivePomodoro --app-version $version `
         --vendor 'Bharath Malviya' --copyright 'Copyright (c) 2026 Bharath Malviya' `
@@ -60,6 +62,7 @@ try {
             -not (Get-Command light.exe -ErrorAction SilentlyContinue)) {
             throw 'WiX 3.14.1 candle.exe and light.exe must be on PATH to create MSI'
         }
+        # No --license-file, directory chooser or prompts: updates show only a progress bar.
         # Patch the JDK's own installer template for LZX cabinet compression (smaller download).
         $jdkHome = Split-Path (Split-Path (Get-Command jpackage).Source)
         $templates = Join-Path $output 'jpackage-module'
@@ -73,7 +76,7 @@ try {
         Set-Content -LiteralPath (Join-Path $resourceDir 'main.wxs') -Encoding utf8 `
             -Value $template.Replace($cabinet, "$cabinet CompressionLevel=`"high`"")
 
-        & jpackage --type msi --resource-dir $resourceDir --app-image $image --app-version $version --license-file LICENSE `
+        & jpackage --type msi --resource-dir $resourceDir --app-image $image --app-version $version `
             --vendor 'Bharath Malviya' --copyright 'Copyright (c) 2026 Bharath Malviya' `
             --dest $artifactDir --win-menu --win-shortcut --win-upgrade-uuid $windowsUpgradeUuid
         if ($LASTEXITCODE -ne 0) { throw 'MSI packaging failed' }

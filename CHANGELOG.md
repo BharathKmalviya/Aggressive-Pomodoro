@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.3.11
+
+- Simpler updates: **Update & Restart** shows only a progress bar (and the Windows permission prompt) and reopens the app. The installer no longer has license or setup pages. The automatic reopen applies to updates started from this version or later.
+
 ## 0.3.10
 
 - Smaller Windows download: bundle only the Java modules the app uses and compress the installer harder. In local builds the installer drops from about 110 MB to 73 MB and the installed app from about 209 MB to 134 MB.

@@ -2,7 +2,9 @@
 
 Aggressive Pomodoro is a Windows desktop focus timer built with Kotlin and Compose Multiplatform. Commit to one outcome, finish the block, and take the break. An assertive timer, a multi-pulse alarm, and persistent completion reminders keep phase changes hard to miss.
 
-**Downloads:** [v0.3.10 release](https://github.com/BharathKmalviya/Aggressive-Pomodoro/releases/tag/v0.3.10) includes the Windows installer, checksum, and license. Windows is the only packaged target at present.
+**Downloads:** [v0.3.11 release](https://github.com/BharathKmalviya/Aggressive-Pomodoro/releases/tag/v0.3.11) includes the Windows installer, checksum, and license. Windows is the only packaged target at present.
+
+Version 0.3.11 removes the installer's setup pages. **Update & Restart** shows only a progress bar and the Windows permission prompt, then reopens the app; automatic reopening applies to updates started from 0.3.11 or later.
 
 Version 0.3.10 makes the Windows installer about a third smaller by bundling only the Java modules the app uses and compressing harder. App behavior is unchanged.
 
@@ -46,7 +48,7 @@ A manual check against GitHub confirms the installed release is current:
 - Independent completion and button-click sounds, including a bundled [Kenney CC0 interface click](https://kenney.nl/assets/interface-sounds) that works offline. Alarm playback does not overlap, rapid click cues are throttled, and unavailable audio shows a visible explanation while the timer keeps working. Asset provenance is recorded in [sound credits](desktopApp/resources/sounds/README.md).
 - Supplied alarm cues play for up to eight seconds per attempt, including reminders, and work offline. The original phase alarms remain the default. Source-input provenance and optional regeneration commands are in [sounds/README.md](sounds/README.md); normal builds need no audio conversion tools.
 - Short phase-color transitions, status/instruction entrances, smooth elapsed progress, and a single final-minute emphasis. Countdown numbers and control positions stay immediate; **Settings → Reduce motion** disables custom motion and is saved across restarts.
-- Version 0.3.6 automatically finds newer stable Windows releases and shows **Update available → View Update** in the main window. **About → Check for updates** remains available for an immediate manual check. Download with progress/cancel, then confirm **Install & Exit** to verify the installer, save and back up your session, and open Windows Installer. About also links directly to the GitHub repository.
+- Version 0.3.6 automatically finds newer stable Windows releases and shows **Update available → View Update** in the main window. **About → Check for updates** remains available for an immediate manual check. Download with progress/cancel, then confirm **Update & Restart** to verify the installer, save and back up your session, install with only a progress bar, and reopen the app. Windows may ask for permission once. About also links directly to the GitHub repository.
 - Version 0.3.5 fixes downloads stuck at 0% when one GitHub download-server address is unreachable. Connection/checksum/transfer/verification have distinct feedback, blocked requests can be cancelled, and **Download Again** retries a failed transfer. If an older updater cannot download the fix, obtain the MSI from the release page once, explicitly **Exit** the app and install it manually; your saved work is preserved. See [updater acceptance checks](docs/TESTING.md#updater-connection-correction-checks--2026-10-09).
 - After checking, **View release notes** shows the latest stable release's notes inside the update dialog, even when you're up to date. Notes are selectable and scrollable; viewing them does not open GitHub. Added in v0.3.1.
 
