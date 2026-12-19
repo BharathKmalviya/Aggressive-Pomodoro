@@ -80,6 +80,10 @@ Each public Windows release SHALL provide a versioned installer that includes th
 - **WHEN** a user installs a published Windows release on a supported clean Windows system
 - **THEN** the app launches without a separate Java installation and reports the release version
 
+#### Scenario: Trimmed bundled runtime
+- **WHEN** the installer is built
+- **THEN** it bundles only the Java modules the application needs, uses high cabinet compression, and the release verifies launch and HTTPS update download on that runtime before publication
+
 #### Scenario: Verify download
 - **WHEN** a user compares the installer to its published checksum
 - **THEN** the checksum file identifies the exact versioned installer and allows integrity verification

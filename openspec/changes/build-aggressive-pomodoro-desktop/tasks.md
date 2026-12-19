@@ -272,3 +272,10 @@ Section 28 publication verification (2026-10-22 IST): stable latest v0.3.7 was p
 - [x] 30.2 Require the session lock flag, add regression tests, update spec and docs; all tests pass.
 - [ ] 30.3 Owner verifies on the installed app that a long lock holds the timer and stays silent.
 - [x] 30.4 Publish v0.3.9 through the release workflow and verify the public release.
+
+## 31. Smaller Windows download
+
+- [x] 31.1 Bundle only the required JDK modules and use LZX cabinet compression; run the updater gate on the packaged runtime.
+- [x] 31.2 Build the package locally and confirm launch, HTTPS and installer size.
+- [ ] 31.3 Owner installs a release with the trimmed runtime and checks launch, sounds, tray and update check.
+- [ ] 31.4 Publish v0.3.10 through the release workflow and verify the public release.

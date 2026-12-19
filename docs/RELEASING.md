@@ -11,6 +11,8 @@ The release destination is `https://github.com/BharathKmalviya/Aggressive-Pomodo
 
 ## Reproduce the package
 
+The app image bundles only the JDK modules listed in `$runtimeModules` in `scripts/package-windows.ps1`. A new dependency or JDK API may need another module; a missing one fails only at run time, so launch the packaged app and run the updater gate. The MSI step reads the installer template from the JDK's `jdk.jpackage.jmod` and adds LZX cabinet compression.
+
 Version 0.3.7 adds optional format-3 `pauseWhenLocked` (default true) and `pausedForLock` provenance. Older builds ignore/drop them and retain a paused phase for manual resume; back up the profile before rollback. JNA 5.17.0 performs read-only Windows session/desktop queries. Its Apache 2.0 license option, upstream license and native libffi notice must be bundled under `licenses/` with the existing dependency notices.
 
 Version 0.3.2 adds two optional sound IDs to snapshot format 3; back up the profile before rollback, because older builds ignore and can drop those choices on save. Nine adapted WAVs and sound credits must be present in the executable JAR; original source recordings remain local in `sounds/`, with hashes/provenance in its tracked manifest. Regeneration needs Python/FFmpeg, but normal CI/package builds use checked-in cues and need neither. Keep third-party recording licenses distinct from the MIT code license. Selectable-alarm Windows scenarios remain pending in [TESTING.md](TESTING.md#selectable-alarm-checks--2026-10-09), under the owner-authorized release scope below.
@@ -27,7 +29,7 @@ Get-FileHash .\build\distribution\artifacts\AggressivePomodoro-0.3.7.msi -Algori
 
 The script uses the checked-in Kotlin Toolchain wrapper, runs build and tests, builds the executable JAR, creates a runtime-bundled app image and MSI with `jpackage`, smoke-checks the app-image process, and writes a SHA-256 checksum for the exact MSI. It places the MIT License alongside the artifacts and passes it to the MSI packager. The versioned filename follows `desktopApp/resources/version.properties`; replace `0.3.7` in the example after a version change.
 
-CI and releases also run `./scripts/verify-update-download.ps1` after packaging. This network-only gate compiles `UpdateDownloadProbe.java` against the executable JAR's bundled libraries, checks GitHub and downloads/reverifies the latest published stable MSI through the production updater service. Its isolated files stay under `build/updater-verification`; it opens no app/installer and touches no user profile. The gate needs JDK 21 and reachable GitHub/CDN servers. It is not proof of native dialog, UAC or installed-runtime interaction.
+CI and releases also run `./scripts/verify-update-download.ps1` after packaging. This network-only gate compiles `UpdateDownloadProbe.java` against the executable JAR's bundled libraries, runs it on the packaged app's trimmed Java runtime (so run `./scripts/package-windows.ps1` first), checks GitHub and downloads/reverifies the latest published stable MSI through the production updater service. Its isolated files stay under `build/updater-verification`; it opens no app/installer and touches no user profile. The gate needs JDK 21 and reachable GitHub/CDN servers. It is not proof of native dialog, UAC or installed-runtime interaction.
 
 ## v0.3.8 published verification
 
@@ -215,6 +217,10 @@ The [immutable stable v0.3.5 release](https://github.com/BharathKmalviya/Aggress
 - `LICENSE`: 1,072 bytes; SHA-256 `cc9829233de2b0ba9f107178cf4da58612848a70f07b2344eab1f1ec6df1f3fc`.
 
 Read-only Windows Installer metadata confirms ProductName AggressivePomodoro, ProductVersion 0.3.5 and unchanged UpgradeCode `{8B4BB341-127A-3A18-945B-B92F5C0CD1FD}`. Local executable JAR SHA-256 is `8bf1acfc82563b250daeb6879a2853013b71cf4ec032dca9d13865aba953d053`; inspection verified version, OkHttp/Okio dependencies and bundled Apache license/attribution. The full updater probe also passed twice on the development machine's affected route. No native app or installer was run there. For a failing v0.3.3/v0.3.4 updater, [download this MSI directly](https://github.com/BharathKmalviya/Aggressive-Pomodoro/releases/download/v0.3.5/AggressivePomodoro-0.3.5.msi), explicitly Exit, back up the profile and install once. Native updater/keyboard/scaling/UAC and earlier acceptance remain pending in [TESTING.md](TESTING.md#updater-connection-correction-checks--2026-10-09); snapshot format remains 3 and the OpenSpec change stays active.
+
+## v0.3.10 release scope
+
+On 2026-12-19 the owner requested a smaller update download and then publication. Bundle only the required JDK modules and use LZX cabinet compression. Local package verification: all 168 tests, 73,081,300-byte installer, 134 MB app image, UI launch with no error output and an HTTPS update check on the trimmed runtime. Require the updater download on the packaged runtime and every automated release workflow gate before publication. Installed sound, tray and full update checks remain manual.
 
 ## v0.3.9 release scope
 

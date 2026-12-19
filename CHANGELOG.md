@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.3.10
+
+- Smaller Windows download: bundle only the Java modules the app uses and compress the installer harder. In local builds the installer drops from about 110 MB to 73 MB and the installed app from about 209 MB to 134 MB.
+
 ## 0.3.9
 
 - Fix the timer resuming and alarms sounding while Windows 11 is locked. The lock screen runs on the input desktop, so the app now also reads the Windows session lock flag.

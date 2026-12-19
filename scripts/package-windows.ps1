@@ -10,6 +10,9 @@ if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid version in $versionFi
 # Preserve the UpgradeCode read from the immutable v0.1.0 MSI. Changing it creates
 # a different Windows product family instead of upgrading the installed app.
 $windowsUpgradeUuid = '8b4bb341-127a-3a18-945b-b92f5c0cd1fd'
+# Only the JDK modules the app loads; jpackage's default bundles the whole JDK.
+# jdk.crypto.ec is needed for HTTPS and jdk.accessibility for Windows screen readers.
+$runtimeModules = 'java.base,java.desktop,java.instrument,java.logging,jdk.accessibility,jdk.crypto.ec,jdk.unsupported'
 
 Push-Location $repo
 try {
@@ -37,6 +40,7 @@ try {
     & jpackage --type app-image --name AggressivePomodoro --app-version $version `
         --vendor 'Bharath Malviya' --copyright 'Copyright (c) 2026 Bharath Malviya' `
         --icon desktopApp\resources\app.ico --input $inputDir --main-jar desktopApp-jvm-executable.jar `
+        --add-modules $runtimeModules --jlink-options '--strip-debug --no-header-files --no-man-pages' `
         --dest $artifactDir
     if ($LASTEXITCODE -ne 0) { throw 'App image packaging failed' }
 
@@ -56,7 +60,20 @@ try {
             -not (Get-Command light.exe -ErrorAction SilentlyContinue)) {
             throw 'WiX 3.14.1 candle.exe and light.exe must be on PATH to create MSI'
         }
-        & jpackage --type msi --app-image $image --app-version $version --license-file LICENSE `
+        # Patch the JDK's own installer template for LZX cabinet compression (smaller download).
+        $jdkHome = Split-Path (Split-Path (Get-Command jpackage).Source)
+        $templates = Join-Path $output 'jpackage-module'
+        & (Join-Path $jdkHome 'bin\jmod.exe') extract --dir $templates (Join-Path $jdkHome 'jmods\jdk.jpackage.jmod')
+        if ($LASTEXITCODE -ne 0) { throw 'Could not read the jpackage installer template' }
+        $template = Get-Content -Raw (Join-Path $templates 'classes\jdk\jpackage\internal\resources\main.wxs')
+        $cabinet = 'Cabinet="Data.cab" EmbedCab="yes"'
+        if (-not $template.Contains($cabinet)) { throw 'jpackage installer template changed; update the compression patch' }
+        $resourceDir = Join-Path $output 'resources'
+        New-Item -ItemType Directory -Force $resourceDir | Out-Null
+        Set-Content -LiteralPath (Join-Path $resourceDir 'main.wxs') -Encoding utf8 `
+            -Value $template.Replace($cabinet, "$cabinet CompressionLevel=`"high`"")
+
+        & jpackage --type msi --resource-dir $resourceDir --app-image $image --app-version $version --license-file LICENSE `
             --vendor 'Bharath Malviya' --copyright 'Copyright (c) 2026 Bharath Malviya' `
             --dest $artifactDir --win-menu --win-shortcut --win-upgrade-uuid $windowsUpgradeUuid
         if ($LASTEXITCODE -ne 0) { throw 'MSI packaging failed' }
