@@ -34,7 +34,8 @@ interface UpdateService {
     fun download(release: AppRelease, targetDirectory: Path,
         onProgress: (Long, Long) -> Unit, isCancelled: () -> Boolean,
         onStage: (UpdateDownloadStage) -> Unit): Path = download(release, targetDirectory, onProgress, isCancelled)
-    fun verifyBeforeInstall(path: Path, release: AppRelease)
+    /** Returns the verified SHA-256 so the install helper can check the same bytes again. */
+    fun verifyBeforeInstall(path: Path, release: AppRelease): String
 }
 
 class GitHubUpdateService internal constructor(private val transport: UpdateTransport) : UpdateService {
@@ -148,7 +149,7 @@ class GitHubUpdateService internal constructor(private val transport: UpdateTran
         }
     }
 
-    override fun verifyBeforeInstall(path: Path, release: AppRelease) {
+    override fun verifyBeforeInstall(path: Path, release: AppRelease): String {
         validateRelease(release)
         val candidate = path.toAbsolutePath().normalize()
         val proof = verified[candidate] ?: throw IOException("Download this installer again before installing it.")
@@ -168,6 +169,7 @@ class GitHubUpdateService internal constructor(private val transport: UpdateTran
         if (digest.digest().hex() != proof.sha256) {
             throw IOException("Installer checksum verification failed. Download it again before installing.")
         }
+        return proof.sha256
     }
 
     private fun fetchSmall(uri: URI, maximum: Long, isCancelled: () -> Boolean = { false }): String =

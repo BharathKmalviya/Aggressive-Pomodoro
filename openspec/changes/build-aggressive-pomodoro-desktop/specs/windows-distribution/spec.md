@@ -69,6 +69,10 @@ The download transport SHALL try alternate system-resolved server addresses when
 - **WHEN** the user confirms installation of a verified newer release
 - **THEN** the app saves and backs up its local state and exits, Windows Installer shows only progress and any permission prompt, and the app reopens
 
+#### Scenario: Installer changes while the app closes
+- **WHEN** the downloaded installer no longer matches its verified checksum after the app exits
+- **THEN** it is not run and the previous app reopens
+
 #### Scenario: Installation is cancelled or fails
 - **WHEN** the user declines the permission prompt or Windows Installer fails
 - **THEN** the previous app reopens with its session intact

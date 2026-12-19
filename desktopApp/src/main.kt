@@ -348,11 +348,11 @@ fun main() {
                         closing = true
                         scope.launch {
                             try {
-                                updates.install { installer, release ->
+                                updates.install { installer, release, sha256 ->
                                     session.close(beforeClose = {
                                         withContext(Dispatchers.IO) {
                                             backupBeforeUpdate(directory, AppVersion.value, release.version)
-                                            launchWindowsInstaller(installer)
+                                            launchWindowsInstaller(installer, sha256)
                                         }
                                     })
                                     completionPlayback?.cancel()

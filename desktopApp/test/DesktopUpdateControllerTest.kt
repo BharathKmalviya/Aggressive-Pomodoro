@@ -97,9 +97,10 @@ class DesktopUpdateControllerTest {
             onProgress(100, 100)
             return file
         }
-        override fun verifyBeforeInstall(path: Path, release: AppRelease) {
+        override fun verifyBeforeInstall(path: Path, release: AppRelease): String {
             verified++
             failure?.let { throw IOException(it) }
+            return "verified-hash"
         }
     }
 
@@ -138,7 +139,7 @@ class DesktopUpdateControllerTest {
         val service = FakeService()
         val controller = DesktopUpdateController("0.2.0", Path.of("updates"), service, this, windows = true)
         var installed = false
-        controller.install { _, _ -> installed = true }
+        controller.install { _, _, _ -> installed = true }
         assertFalse(installed)
         controller.check()!!.join()
         assertEquals(0, service.downloaded)
@@ -147,7 +148,8 @@ class DesktopUpdateControllerTest {
         assertNull(controller.state.downloadStage)
         assertEquals(service.notes, controller.state.releaseNotes)
         assertFalse(installed)
-        controller.install { path, candidate ->
+        controller.install { path, candidate, sha256 ->
+            assertEquals("verified-hash", sha256)
             assertEquals(1, service.verified)
             assertEquals(file, path)
             assertEquals(release, candidate)
@@ -201,18 +203,18 @@ class DesktopUpdateControllerTest {
         controller.download()!!.join()
         service.failure = "Installer checksum changed."
         var launched = false
-        controller.install { _, _ -> launched = true }
+        controller.install { _, _, _ -> launched = true }
         assertFalse(launched)
         assertEquals(UpdateStatus.ERROR, controller.state.status)
         assertEquals(service.notes, controller.state.releaseNotes)
         service.failure = null
         controller.download()!!.join()
-        controller.install { _, _ -> throw IOException("Windows Installer could not start.") }
+        controller.install { _, _, _ -> throw IOException("Windows Installer could not start.") }
         assertEquals(UpdateStatus.ERROR, controller.state.status)
         assertNotNull(controller.state.latestVersion)
         assertEquals(service.notes, controller.state.releaseNotes)
         controller.download()!!.join()
-        controller.install { _, _ -> launched = true }
+        controller.install { _, _, _ -> launched = true }
         assertTrue(launched)
     }
 

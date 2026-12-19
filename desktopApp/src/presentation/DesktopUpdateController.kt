@@ -128,14 +128,14 @@ class DesktopUpdateController(
     }
 
     /** The caller saves/backups state and opens the installer; any failure keeps the app usable. */
-    suspend fun install(onInstall: suspend (Path, AppRelease) -> Unit) {
+    suspend fun install(onInstall: suspend (Path, AppRelease, String) -> Unit) {
         val latest = release ?: return
         val file = installer ?: return
         if (state.status != UpdateStatus.READY) return
         state = state.copy(status = UpdateStatus.INSTALLING, message = null)
         try {
-            withContext(Dispatchers.IO) { service.verifyBeforeInstall(file, latest) }
-            onInstall(file, latest)
+            val sha256 = withContext(Dispatchers.IO) { service.verifyBeforeInstall(file, latest) }
+            onInstall(file, latest, sha256)
         } catch (error: Exception) {
             fail(error, "Could not start installation. Your app is still open; try downloading again.")
         }

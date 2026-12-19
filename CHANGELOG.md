@@ -4,6 +4,7 @@
 
 ## 0.3.11
 
+- The update helper rechecks the installer checksum after the app closes and blocks changes to the file while Windows Installer runs.
 - Simpler updates: **Update & Restart** shows only a progress bar (and the Windows permission prompt) and reopens the app. The installer no longer has license or setup pages. The automatic reopen applies to updates started from this version or later.
 
 ## 0.3.10

@@ -40,18 +40,25 @@ fun backupBeforeUpdate(directory: Path, currentVersion: String, nextVersion: Str
 /**
  * Waits for this app to exit, runs Windows Installer with only a progress bar, then reopens the app.
  * It reopens after a cancelled or failed install too, so the user is never left without the app.
+ * The installer sits in a user-writable folder, so it is hashed again after the wait and held with
+ * read-only sharing until Windows Installer finishes; a changed file is not run.
  * Values travel as environment variables so paths are never parsed as script. No double quotes here:
  * Windows argument quoting would not preserve them.
  */
 private val INSTALL_SCRIPT = listOf(
     "Wait-Process -Id (\$env:POMODORO_WAIT -split ',') -Timeout 60 -ErrorAction SilentlyContinue",
     "\$q = [char]34",
-    "try { Start-Process -FilePath \$env:POMODORO_MSIEXEC -Wait " +
-        "-ArgumentList ('/i ' + \$q + \$env:POMODORO_MSI + \$q + ' /passive /norestart') } catch {}",
+    "try { \$held = [IO.File]::Open(\$env:POMODORO_MSI, 'Open', 'Read', 'Read'); " +
+        "\$hash = [Security.Cryptography.SHA256]::Create().ComputeHash(\$held); " +
+        "if ([BitConverter]::ToString(\$hash).Replace('-', '') -eq \$env:POMODORO_SHA256) { " +
+        "Start-Process -FilePath \$env:POMODORO_MSIEXEC -Wait " +
+        "-ArgumentList ('/i ' + \$q + \$env:POMODORO_MSI + \$q + ' /passive /norestart') }; " +
+        "\$held.Dispose() } catch {}",
     "if (\$env:POMODORO_APP) { Start-Process -FilePath \$env:POMODORO_APP }",
 ).joinToString("; ")
 
-internal fun installHelper(powershell: Path, msiexec: Path, installer: Path, app: Path?, waitFor: List<Long>) =
+internal fun installHelper(powershell: Path, msiexec: Path, installer: Path, sha256: String, app: Path?,
+    waitFor: List<Long>) =
     ProcessBuilder(powershell.toString(), "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
         "-Command", INSTALL_SCRIPT).apply {
         val environment = environment()
@@ -61,11 +68,12 @@ internal fun installHelper(powershell: Path, msiexec: Path, installer: Path, app
         environment["POMODORO_MSIEXEC"] = msiexec.toString()
         environment["POMODORO_MSI"] = installer.toAbsolutePath().toString()
         environment["POMODORO_APP"] = app?.toString().orEmpty()
+        environment["POMODORO_SHA256"] = sha256
         redirectOutput(ProcessBuilder.Redirect.DISCARD)
         redirectError(ProcessBuilder.Redirect.DISCARD)
     }
 
-fun launchWindowsInstaller(installer: Path) {
+fun launchWindowsInstaller(installer: Path, sha256: String) {
     if (!System.getProperty("os.name").startsWith("Windows", ignoreCase = true))
         throw IOException("This installer requires Windows.")
     if (!Files.isRegularFile(installer) || !installer.fileName.toString().endsWith(".msi"))
@@ -77,7 +85,7 @@ fun launchWindowsInstaller(installer: Path) {
     val waitFor = listOfNotNull(current.pid(), launcher.map { it.pid() }.orElse(null))
     try {
         installHelper(system.resolve("WindowsPowerShell\\v1.0\\powershell.exe"), system.resolve("msiexec.exe"),
-            installer, System.getProperty("jpackage.app-path")?.let(Path::of), waitFor).start()
+            installer, sha256, System.getProperty("jpackage.app-path")?.let(Path::of), waitFor).start()
     } catch (error: Exception) {
         throw IOException("Windows Installer could not start. Your app is still open; try again.", error)
     }

@@ -3,6 +3,7 @@ package com.pomodoro.platform
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
+import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,7 +27,13 @@ class UpdateInstallTest {
         } finally { directory.toFile().deleteRecursively() }
     }
 
-    @Test fun helperWaitsForTheAppThenInstallsQuietlyAndReopensEvenAfterACancel() {
+    @Test fun helperWaitsForTheAppThenInstallsQuietlyAndReopensEvenAfterACancel() =
+        runHelper(changedAfterVerification = false)
+
+    @Test fun helperSkipsAnInstallerChangedAfterVerificationAndStillReopens() =
+        runHelper(changedAfterVerification = true)
+
+    private fun runHelper(changedAfterVerification: Boolean) {
         if (!System.getProperty("os.name").startsWith("Windows")) return
         val directory = Files.createTempDirectory("pomodoro update helper")
         val system = Path.of(System.getenv("SystemRoot"), "System32")
@@ -40,15 +47,20 @@ class UpdateInstallTest {
                 "@echo off\r\necho %*> \"%~dp0arguments.txt\"\r\nexit /b 1602\r\n")
             val app = Files.writeString(directory.resolve("app.cmd"),
                 "@echo off\r\necho open> \"%~dp0reopened.txt\"\r\nexit\r\n")
-            val msi = directory.resolve("Aggressive Pomodoro.msi")
+            val msi = Files.writeString(directory.resolve("Aggressive Pomodoro.msi"), "verified installer")
+            val sha256 = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(msi))
+                .joinToString("") { "%02x".format(it) }
             val helper = installHelper(system.resolve("WindowsPowerShell\\v1.0\\powershell.exe"),
-                installerProgram, msi, app, listOf(running.pid())).start()
+                installerProgram, msi, sha256, app, listOf(running.pid())).start()
 
             assertFalse(helper.waitFor(3, TimeUnit.SECONDS), "helper must wait for the running app")
             assertFalse(Files.exists(arguments))
+            if (changedAfterVerification) Files.writeString(msi, "swapped while the app was closing")
             running.destroy()
             assertTrue(helper.waitFor(60, TimeUnit.SECONDS))
-            assertEquals("/i \"${msi.toAbsolutePath()}\" /passive /norestart", Files.readString(arguments).trim())
+            if (changedAfterVerification) assertFalse(Files.exists(arguments), "a changed installer must not run")
+            else assertEquals("/i \"${msi.toAbsolutePath()}\" /passive /norestart",
+                Files.readString(arguments).trim())
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
             while (!Files.exists(reopened) && System.nanoTime() < deadline) Thread.sleep(100)
             assertTrue(Files.exists(reopened), "the app must reopen")

@@ -220,7 +220,7 @@ Read-only Windows Installer metadata confirms ProductName AggressivePomodoro, Pr
 
 ## v0.3.11 release scope
 
-On 2026-12-19 the owner requested a simpler update and then publication. Remove installer dialog pages, install the license as a file, and update through a helper that waits for exit, installs with progress only and reopens the app. Local verification: all 169 tests, including the helper with a stand-in installer, and an MSI with no Dialog table. Require every automated release workflow gate before publication. A real upgrade with the UAC prompt, progress bar and reopen remains manual.
+On 2026-12-19 the owner requested a simpler update and then publication. Remove installer dialog pages, install the license as a file, and update through a helper that waits for exit, installs with progress only and reopens the app. The helper also rechecks the installer checksum after the wait and holds the file read-only. The first release run stopped on a timed-out local transport test before any tag or release was created. Local verification: all 170 tests, including the helper with a stand-in and a swapped installer, an MSI with no Dialog table, and Windows Installer reading the held file. Require every automated release workflow gate before publication. A real upgrade with the UAC prompt, progress bar and reopen remains manual.
 
 ## v0.3.10 release scope
 
