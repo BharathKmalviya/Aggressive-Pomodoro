@@ -222,6 +222,8 @@ Read-only Windows Installer metadata confirms ProductName AggressivePomodoro, Pr
 
 On 2026-12-19 the owner requested a smaller update download and then publication. Bundle only the required JDK modules and use LZX cabinet compression. Local package verification: all 168 tests, 73,081,300-byte installer, 134 MB app image, UI launch with no error output and an HTTPS update check on the trimmed runtime. Require the updater download on the packaged runtime and every automated release workflow gate before publication. Installed sound, tray and full update checks remain manual.
 
+Publication verified: stable latest [v0.3.10](https://github.com/BharathKmalviya/Aggressive-Pomodoro/releases/tag/v0.3.10) was published at `2026-12-19T07:53:22Z` from `c04f6b8a94039432d94796e79fcd2606644baf50` after Windows CI `50461764901` and release workflow `50461764932` succeeded. The MSI is 69,098,201 bytes (v0.3.9: 105,157,528) and its `SHA256SUMS.txt` entry matches GitHub's asset digest `5947696c19c02a2d9cbfe146b6e1236715fc4a09d56efd85b018d7c0019fc5b9`. The workflow's updater gate downloaded and verified v0.3.9 on the trimmed runtime.
+
 ## v0.3.9 release scope
 
 On 2026-12-19 the owner requested publication of the lock detection fix after the app reported the timer resuming and alarms sounding on a locked Windows 11 laptop. The compiled lock check was recorded across a real Win+L: unavailable for the whole 49-second lock, available only after unlock. Manual acceptance on the installed release and earlier native scenarios stay pending. Require all 168 tests, build, bundled runtime packaging and every automated release workflow gate before publication.

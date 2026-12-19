@@ -278,4 +278,4 @@ Section 28 publication verification (2026-10-22 IST): stable latest v0.3.7 was p
 - [x] 31.1 Bundle only the required JDK modules and use LZX cabinet compression; run the updater gate on the packaged runtime.
 - [x] 31.2 Build the package locally and confirm launch, HTTPS and installer size.
 - [ ] 31.3 Owner installs a release with the trimmed runtime and checks launch, sounds, tray and update check.
-- [ ] 31.4 Publish v0.3.10 through the release workflow and verify the public release.
+- [x] 31.4 Publish v0.3.10 through the release workflow and verify the public release.
