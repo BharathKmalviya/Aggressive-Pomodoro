@@ -265,3 +265,10 @@ Section 28 publication verification (2026-10-22 IST): stable latest v0.3.7 was p
 - [x] 29.1 In automatic mode, alert once and continue without a completion dialog; keep review for confirmation mode and unattended queues.
 - [x] 29.2 Update controller tests, setting labels, spec and docs; pass build and all tests.
 - [ ] 29.3 Owner manually verifies one sound, no popup and automatic next phase on Windows.
+
+## 30. Lock detection under the Windows 11 lock screen
+
+- [x] 30.1 Record Windows signals across a real Win+L: `UOI_IO` read available from 0.8 s after locking for most of the lock, connection state stayed active, the session lock flag stayed locked.
+- [x] 30.2 Require the session lock flag, add regression tests, update spec and docs; all tests pass.
+- [ ] 30.3 Owner verifies on the installed app that a long lock holds the timer and stays silent.
+- [ ] 30.4 Publish v0.3.9 through the release workflow and verify the public release.

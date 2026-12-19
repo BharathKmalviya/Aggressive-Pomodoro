@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.3.9
+
+- Fix the timer resuming and alarms sounding while Windows 11 is locked. The lock screen runs on the input desktop, so the app now also reads the Windows session lock flag.
+- The corrected lock check was verified on a real Windows 11 lock. The long-lock scenario on the installed release remains manual; the installer remains unsigned.
+
 ## 0.3.8
 
 - With **Start next phase automatically** on (the default), a finished focus or break now sounds once and the next phase starts. No **Acknowledge** popup and no repeat reminders.

@@ -30,16 +30,18 @@ internal class DesktopSessionMonitor(
 
 internal interface WindowsSessionApi {
     fun isSessionActive(): Boolean?
+    fun isSessionLocked(): Boolean?
     fun isInputDesktop(): Boolean?
 }
 
 internal class WindowsSessionProbe(private val api: WindowsSessionApi = NativeWindowsSessionApi()) {
     fun query(): DesktopAvailability {
         val connected = api.isSessionActive()
+        val locked = api.isSessionLocked()
         val input = api.isInputDesktop()
         return when {
-            connected == false || input == false -> DesktopAvailability.UNAVAILABLE
-            connected == true && input == true -> DesktopAvailability.AVAILABLE
+            connected == false || locked == true || input == false -> DesktopAvailability.UNAVAILABLE
+            connected == true && locked == false && input == true -> DesktopAvailability.AVAILABLE
             else -> DesktopAvailability.UNKNOWN
         }
     }
@@ -67,15 +69,28 @@ private class NativeWindowsSessionApi : WindowsSessionApi {
     private val kernel by lazy { Native.load("kernel32", SessionKernel32::class.java) }
     private val wts by lazy { Native.load("wtsapi32", SessionWts32::class.java) }
 
-    override fun isSessionActive(): Boolean? {
+    // WTSConnectState. 0 is WTSActive; a disconnected RDP desktop can still report UOI_IO.
+    override fun isSessionActive(): Boolean? = querySession(8, 4) { it.getInt(0) == 0 }
+
+    // WTSSessionInfoEx level 1: SessionFlags at offset 16 is 0 when locked, 1 when unlocked.
+    // UOI_IO alone is not enough: the lock screen (LockApp) runs on the input desktop.
+    override fun isSessionLocked(): Boolean? = querySession(25, 20) {
+        if (it.getInt(0) != 1) null else when (it.getInt(16)) {
+            0 -> true
+            1 -> false
+            else -> null
+        }
+    }
+
+    private fun <T> querySession(infoClass: Int, minBytes: Int, read: (Pointer) -> T?): T? {
         val buffer = PointerByReference()
         val bytes = IntByReference()
-        // WTS_CURRENT_SERVER_HANDLE, WTS_CURRENT_SESSION, WTSConnectState.
-        val success = wts.WTSQuerySessionInformationW(null, -1, 8, buffer, bytes)
+        // WTS_CURRENT_SERVER_HANDLE, WTS_CURRENT_SESSION.
+        val success = wts.WTSQuerySessionInformationW(null, -1, infoClass, buffer, bytes)
         val pointer = buffer.value
         try {
-            if (!success || pointer == null || bytes.value < 4) return null
-            return pointer.getInt(0) == 0 // WTSActive; a disconnected RDP desktop can still report UOI_IO.
+            if (!success || pointer == null || bytes.value < minBytes) return null
+            return read(pointer)
         } finally {
             if (pointer != null) wts.WTSFreeMemory(pointer)
         }
@@ -87,6 +102,7 @@ private class NativeWindowsSessionApi : WindowsSessionApi {
         val receivesInput = IntByReference()
         val needed = IntByReference()
         // UOI_IO is false while Winlogon, a secure UAC screen or a screen saver owns input.
+        // It reads true again under the lock screen, so isSessionLocked covers that.
         if (!user.GetUserObjectInformationW(desktop, 6, receivesInput, 4, needed)) return null
         return receivesInput.value != 0
     }

@@ -6,21 +6,30 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class DesktopSessionMonitorTest {
-    @Test fun onlyConnectedInputDesktopAllowsAlerts() {
-        for (connected in listOf(true, false, null)) {
-            for (input in listOf(true, false, null)) {
-                val probe = WindowsSessionProbe(object : WindowsSessionApi {
-                    override fun isSessionActive() = connected
-                    override fun isInputDesktop() = input
-                })
-                val expected = when {
-                    connected == false || input == false -> DesktopAvailability.UNAVAILABLE
-                    connected == true && input == true -> DesktopAvailability.AVAILABLE
-                    else -> DesktopAvailability.UNKNOWN
-                }
-                assertEquals(expected, probe.query(), "connected=$connected, input=$input")
+    private fun probe(connected: Boolean?, locked: Boolean?, input: Boolean?) =
+        WindowsSessionProbe(object : WindowsSessionApi {
+            override fun isSessionActive() = connected
+            override fun isSessionLocked() = locked
+            override fun isInputDesktop() = input
+        })
+
+    @Test fun onlyConnectedUnlockedInputDesktopAllowsAlerts() {
+        val values = listOf(true, false, null)
+        for (connected in values) for (locked in values) for (input in values) {
+            val expected = when {
+                connected == false || locked == true || input == false -> DesktopAvailability.UNAVAILABLE
+                connected == true && locked == false && input == true -> DesktopAvailability.AVAILABLE
+                else -> DesktopAvailability.UNKNOWN
             }
+            assertEquals(expected, probe(connected, locked, input).query(),
+                "connected=$connected, locked=$locked, input=$input")
         }
+    }
+
+    // Measured on Windows 11: LockApp regains the input desktop under a second after Win+L.
+    @Test fun lockScreenOnTheInputDesktopStaysUnavailable() {
+        assertEquals(DesktopAvailability.UNAVAILABLE,
+            probe(connected = true, locked = true, input = true).query())
     }
 
     @Test fun sessionProbeFailureSilencesAlertsAndRecoversOnNextSample() {

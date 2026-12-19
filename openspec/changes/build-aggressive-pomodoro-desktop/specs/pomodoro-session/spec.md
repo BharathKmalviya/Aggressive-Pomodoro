@@ -13,6 +13,10 @@ Settings SHALL provide a saved `Pause timer when Windows is locked` option enabl
 - **WHEN** Windows becomes unavailable during a running phase with the default setting
 - **THEN** the phase pauses with its remaining time and captured task intact, earns no completion during the pause, and resumes from that time when the desktop returns
 
+#### Scenario: Lock screen on the input desktop
+- **WHEN** Windows reports the session as locked while the lock screen holds the input desktop
+- **THEN** the desktop stays unavailable until Windows reports the session unlocked
+
 #### Scenario: Manual pause and state replacement
 - **WHEN** a user-paused or clock-safety-paused timer is unlocked, or an automatically paused phase is reset or skipped
 - **THEN** unlock cannot resume that manual pause or start a replacement idle phase
