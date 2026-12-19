@@ -285,5 +285,5 @@ Section 28 publication verification (2026-10-22 IST): stable latest v0.3.7 was p
 - [x] 32.1 Remove installer dialog pages; install the license as a file.
 - [x] 32.2 Update through a helper that waits for exit, installs with progress only and reopens; test it with a stand-in installer.
 - [ ] 32.3 Owner runs a real update and confirms the UAC prompt, progress bar and reopen, including a declined prompt.
-- [ ] 32.4 Publish v0.3.11 through the release workflow and verify the public release.
+- [x] 32.4 Publish v0.3.11 through the release workflow and verify the public release.
 - [x] 32.5 Recheck the installer checksum in the helper and hold the file read-only during installation; all tests pass and msiexec reads the held file.
