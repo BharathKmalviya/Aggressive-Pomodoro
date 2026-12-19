@@ -271,4 +271,4 @@ Section 28 publication verification (2026-10-22 IST): stable latest v0.3.7 was p
 - [x] 30.1 Record Windows signals across a real Win+L: `UOI_IO` read available from 0.8 s after locking for most of the lock, connection state stayed active, the session lock flag stayed locked.
 - [x] 30.2 Require the session lock flag, add regression tests, update spec and docs; all tests pass.
 - [ ] 30.3 Owner verifies on the installed app that a long lock holds the timer and stays silent.
-- [ ] 30.4 Publish v0.3.9 through the release workflow and verify the public release.
+- [x] 30.4 Publish v0.3.9 through the release workflow and verify the public release.

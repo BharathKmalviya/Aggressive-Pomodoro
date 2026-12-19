@@ -220,6 +220,8 @@ Read-only Windows Installer metadata confirms ProductName AggressivePomodoro, Pr
 
 On 2026-12-19 the owner requested publication of the lock detection fix after the app reported the timer resuming and alarms sounding on a locked Windows 11 laptop. The compiled lock check was recorded across a real Win+L: unavailable for the whole 49-second lock, available only after unlock. Manual acceptance on the installed release and earlier native scenarios stay pending. Require all 168 tests, build, bundled runtime packaging and every automated release workflow gate before publication.
 
+Publication verified: stable latest [v0.3.9](https://github.com/BharathKmalviya/Aggressive-Pomodoro/releases/tag/v0.3.9) was published at `2026-12-19T07:13:06Z` from `8a8aa7775fe8d32697365275cbf8f38304c15280` after Windows CI `50458234122` and release workflow `50458234199` succeeded. A fresh download of the MSI matched its `SHA256SUMS.txt` entry `0b2530c7d662986da66003f4acd2a42e6917c3cf25637af6ceaed75790043689`. Installation on the owner's laptop and the long-lock check remain manual.
+
 ## v0.3.8 release scope
 
 On 2026-12-05 the owner requested publication after reporting that the Acknowledge popup and repeating sound at every phase end were irritating. In automatic mode, alert once and start the next phase without a dialog; keep review for confirmation mode and unattended queues. This request authorizes publication while manual Windows acceptance of this change and earlier native scenarios stay pending. Require all 167 tests, build, bundled runtime packaging and every automated release workflow gate for the exact source commit. Snapshot format stays 3, installer identity is unchanged, and the active OpenSpec change stays open.
