@@ -22,9 +22,9 @@ The Windows app in v0.3.12, captured from the installed app with sample tasks an
 
 A short screen recording shows start, pause, resume, Settings, Reports, and About:
 
-<video src="https://github.com/BharathKmalviya/Aggressive-Pomodoro/raw/main/docs/images/demo.mp4" controls muted width="720">
-  Your viewer cannot play the video inline. <a href="docs/images/demo.mp4">Open docs/images/demo.mp4</a>.
-</video>
+https://github.com/user-attachments/assets/c99d4ab6-7df0-42f3-85d8-d4538d43a9f1
+
+The same recording is kept in the repository as [docs/images/demo.mp4](docs/images/demo.mp4).
 
 Not started: grey timer and a neutral "Ready to commit" banner. The window title also shows the state and time.
 
