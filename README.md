@@ -18,23 +18,37 @@ Version 0.3.7 adds default-on pause when Windows is locked, automatic resume onl
 
 ## Screenshots
 
-The Windows app in v0.2.0, captured from the running app with sample tasks and history in an isolated demo profile. Dialog screenshots are cropped for readability. Version 0.3.0 adds separate focus/break alarm previews and Reduce motion in Settings; the images below retain the previous release's version and Settings layout.
+The Windows app in v0.3.12, captured from the installed app with sample tasks and history in an isolated demo profile (your real data is never touched). Dialog screenshots are cropped for readability.
 
-Live focus countdown, direct prompts, and the task earning the current block:
+A short screen recording shows start, pause, resume, Settings, Reports, and About: [docs/images/demo.mp4](docs/images/demo.mp4).
 
-![Aggressive focus timer beside the local task list](docs/images/timer-and-tasks.png)
+Not started: grey timer and a neutral "Ready to commit" banner. The window title also shows the state and time.
 
-Duration rules, persistent reminders, independent sound controls, and alarm preview:
+![Not-started focus timer beside the local task list](docs/images/not-started.png)
 
-![Settings with relentless completion reminders and Test Alarm](docs/images/settings.png)
+Running: red border, filled indicator and a pause control. The task earning the block is shown under "This block".
 
-About includes the installed version and the GitHub repository link:
+![Running focus timer with a red border and Pause Focus button](docs/images/running.png)
 
-![About with version 0.2.0, the GitHub repository, and Check for Updates](docs/images/about.png)
+Paused: amber timer and an explicit "Paused - clock stopped" banner.
 
-A manual check against GitHub confirms the installed release is current:
+![Paused focus timer in amber with Get Back To Work button](docs/images/paused.png)
 
-![Update check showing version 0.2.0 is up to date](docs/images/update-check.png)
+Duration rules, lock behavior, reminders, independent sound controls, and alarm preview:
+
+![Settings with duration rules, completion reminders and Test Focus Alarm](docs/images/settings.png)
+
+Reports cover today and the previous six days:
+
+![Proof of work report for the last seven days](docs/images/reports.png)
+
+About shows the installed version and the GitHub repository link:
+
+![About with version 0.3.12, the GitHub repository, and Check for Updates](docs/images/about.png)
+
+A manual check confirms the installed release is current:
+
+![Update check showing installed and latest version 0.3.12](docs/images/update-check.png)
 
 ## Features
 

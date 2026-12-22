@@ -332,6 +332,10 @@ Release CI separately exercises clean installation and the immutable v0.1.0 MSI 
 - A post-publication probe using the packaged updater correctly reported 0.2.0 as current and detected the real 0.2.0 release for a simulated older installed version. No local installer was launched.
 - These automated results do not close the outstanding manual Windows acceptance matrix.
 
+## Recorded v0.3.12 screenshot and video refresh — 2026-12-22
+
+The installed v0.3.12 executable was launched with `APPDATA` pointed at an isolated demo profile (sample tasks and seven days of history), so the real profile and running app were not touched. Not-started, running, paused, Settings, Reports, About and the live update check ("up to date", installed and latest 0.3.12) were captured from the actual UI, and a 40-second screen recording covered start, pause, resume and each dialog. The [README screenshots](../README.md#screenshots) and `docs/images/demo.mp4` were refreshed from these. This is a visual smoke only; it does not verify audio, keyboard use, scaling, lock/sleep behavior or installation.
+
 ## Recorded screenshot and update-check smoke — 2026-09-28
 
 The current executable JAR was launched on Windows with an isolated demo profile containing sample tasks and history. The app's start action produced a running countdown and the captured-task label. Settings, About, and the manual update check were opened through the actual UI. About showed version 0.2.0 and the full GitHub repository link; the live check against the published release reached "YOU'RE UP TO DATE" with installed version 0.2.0.
