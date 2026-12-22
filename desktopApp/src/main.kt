@@ -18,6 +18,7 @@ import androidx.compose.ui.window.rememberWindowState
 import androidx.compose.ui.unit.dp
 import com.pomodoro.data.AppStore
 import com.pomodoro.domain.SessionCommand
+import com.pomodoro.domain.SessionStatus
 import com.pomodoro.domain.Phase
 import com.pomodoro.domain.AlarmSound
 import com.pomodoro.domain.CloseBehavior
@@ -42,6 +43,7 @@ import com.pomodoro.presentation.DesktopTrayMode
 import com.pomodoro.presentation.CloseDialog
 import com.pomodoro.presentation.DesktopCloseAction
 import com.pomodoro.presentation.windowCloseAction
+import com.pomodoro.presentation.timerWindowTitle
 import com.pomodoro.presentation.DesktopSessionController
 import com.pomodoro.presentation.DesktopUpdateController
 import com.pomodoro.presentation.UpdateStatus
@@ -59,6 +61,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
+
+/** Start holding the audio device awake this long before a phase ends so the alarm is not clipped. */
+private const val ALARM_WARMUP_MS = 5_000L
 
 fun main() {
     val directory = applicationDirectory()
@@ -152,7 +157,7 @@ fun main() {
         }
         Window(
             onCloseRequest = { requestClose() },
-            title = "Aggressive Pomodoro",
+            title = controller?.let { timerWindowTitle(it.state, it.state.remainingAt(it.now)) } ?: "Aggressive Pomodoro",
             state = windowState,
             visible = windowVisible,
         ) {
@@ -309,6 +314,14 @@ fun main() {
                 while (true) {
                     val availability = withContext(Dispatchers.IO) { desktopMonitor.refresh() }
                     desktopAvailability = availability
+                    if (!closing) {
+                        val settings = session.state.settings
+                        val available = availability == DesktopAvailability.AVAILABLE
+                        val alarmDue = available && settings.soundEnabled && (session.state.pending.isNotEmpty() ||
+                            session.state.status == SessionStatus.RUNNING &&
+                            session.state.remainingAt(session.now) <= ALARM_WARMUP_MS)
+                        withContext(Dispatchers.IO) { alert.keepAudioWarm(available && settings.clickSoundEnabled, alarmDue) }
+                    }
                     if (!closing) {
                         if (availability != DesktopAvailability.AVAILABLE && session.desktopAvailable) {
                             stopAlarm()

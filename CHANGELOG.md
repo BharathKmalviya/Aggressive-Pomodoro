@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.3.12
+
+- Fix a silent first button click and occasional silent alarms. An idle audio device (typically an HDMI monitor or Bluetooth speaker) wakes late and drops the start of a new sound, which erases the 10 ms click and can clip an alarm. The app now holds the output device awake with an inaudible stream while you are using the mouse or keyboard (30 seconds after the last input) and for the last 5 seconds of a running phase or while an alert waits. The stream stops otherwise, so Windows can still sleep.
+- Make timer state readable without reading text: a pulsing dot, bold border and outlined **Pause** button while running; amber panel, pause bars and amber clock while paused; a hollow ring and muted clock before you start; drawn play/pause icons on the buttons. The window and taskbar title show the time and **RUNNING** or **PAUSED**.
+
 ## 0.3.11
 
 - The update helper rechecks the installer checksum after the app closes and blocks changes to the file while Windows Installer runs.

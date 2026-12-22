@@ -17,6 +17,7 @@ internal object UiColor {
     val muted = Color(0xFFB5B7BC)
     val focus = Color(0xFFFF5147)
     val breakTime = Color(0xFF83E2AA)
+    val paused = Color(0xFFFFC857)
 }
 
 @Composable

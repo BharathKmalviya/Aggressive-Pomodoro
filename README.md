@@ -2,7 +2,9 @@
 
 Aggressive Pomodoro is a Windows desktop focus timer built with Kotlin and Compose Multiplatform. Commit to one outcome, finish the block, and take the break. An assertive timer, a multi-pulse alarm, and persistent completion reminders keep phase changes hard to miss.
 
-**Downloads:** [v0.3.11 release](https://github.com/BharathKmalviya/Aggressive-Pomodoro/releases/tag/v0.3.11) includes the Windows installer, checksum, and license. Windows is the only packaged target at present.
+**Downloads:** [v0.3.12 release](https://github.com/BharathKmalviya/Aggressive-Pomodoro/releases/tag/v0.3.12) includes the Windows installer, checksum, and license. Windows is the only packaged target at present.
+
+Version 0.3.12 fixes a silent first button click and occasional silent alarms by keeping the audio device awake while you use the app and just before an alarm, and makes running, paused and not-started states obvious by color, icon and border. The window title also shows the state and time.
 
 Version 0.3.11 removes the installer's setup pages. **Update & Restart** shows only a progress bar and the Windows permission prompt, then reopens the app; automatic reopening applies to updates started from 0.3.11 or later.
 

@@ -1,13 +1,18 @@
 package com.pomodoro.platform
 
+import java.awt.AWTEvent
 import java.awt.Taskbar
+import java.awt.Toolkit
 import java.awt.Window
+import java.awt.event.AWTEventListener
 import com.pomodoro.domain.Phase
 import com.pomodoro.domain.AlarmSound
 import java.util.concurrent.ForkJoinPool
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.sound.sampled.AudioFormat
 import javax.sound.sampled.AudioSystem
 import javax.sound.sampled.LineEvent
+import javax.sound.sampled.SourceDataLine
 import javax.swing.SwingUtilities
 import kotlin.math.PI
 import kotlin.math.min
@@ -18,6 +23,25 @@ class DesktopAlert(
     onPlaybackResult: (String?) -> Unit = {},
 ) : AutoCloseable {
     private val audio = AlertAudio(onPlaybackResult = onPlaybackResult)
+    private val keepAlive = AudioKeepAlive()
+    @Volatile private var lastInputNs = System.nanoTime()
+    private val inputListener = AWTEventListener { lastInputNs = System.nanoTime() }
+
+    init {
+        try {
+            Toolkit.getDefaultToolkit().addAWTEventListener(inputListener,
+                AWTEvent.MOUSE_EVENT_MASK or AWTEvent.MOUSE_MOTION_EVENT_MASK or AWTEvent.KEY_EVENT_MASK)
+        } catch (error: Exception) {
+            System.err.println("Input tracking unavailable: ${error.message}")
+        }
+    }
+
+    /**
+     * Hold the output device awake only while a sound is likely: recent pointer or key use for clicks,
+     * or a due alarm. Call from IO; opening the device can block.
+     */
+    fun keepAudioWarm(clicksWanted: Boolean, alarmDue: Boolean) = keepAlive.hold(
+        shouldKeepAudioWarm(clicksWanted, alarmDue, (System.nanoTime() - lastInputNs) / 1_000_000L))
 
     fun requestAttention() {
         try {
@@ -37,7 +61,11 @@ class DesktopAlert(
     fun playClick(shouldPlay: () -> Boolean = { true }) = audio.playClick(shouldPlay)
     fun stopCompletion() = audio.stopCompletion()
     fun stopClick() = audio.stopClick()
-    override fun close() = audio.close()
+    override fun close() {
+        try { Toolkit.getDefaultToolkit().removeAWTEventListener(inputListener) } catch (_: Exception) {}
+        keepAlive.close()
+        audio.close()
+    }
 }
 
 internal data class PcmSound(val bytes: ByteArray, val sampleRate: Int = 44_100)
@@ -98,6 +126,93 @@ private fun synthesizeSound(durationMs: Int, sample: (Double) -> Double): PcmSou
         bytes[index * 2 + 1] = (value shr 8).toByte()
     }
     return PcmSound(bytes, sampleRate)
+}
+
+internal const val WARM_AFTER_INPUT_MS = 30_000L
+
+internal fun shouldKeepAudioWarm(clicksWanted: Boolean, alarmDue: Boolean, sinceInputMs: Long): Boolean =
+    alarmDue || clicksWanted && sinceInputMs < WARM_AFTER_INPUT_MS
+
+/** 20 ms of mono 16-bit PCM alternating +1/-1 LSB. */
+internal fun quietBlock(): ByteArray = ByteArray(882 * 2).also { block ->
+    for (sample in 0 until 882) {
+        if (sample % 2 == 0) block[sample * 2] = 1
+        else { block[sample * 2] = -1; block[sample * 2 + 1] = -1 }
+    }
+}
+
+internal interface KeepAliveLine : AutoCloseable {
+    /** Blocks at the device rate; returns when the data is queued or the line is closed. */
+    fun write(bytes: ByteArray)
+}
+
+private fun openJavaSoundKeepAlive(): KeepAliveLine {
+    val format = AudioFormat(44_100f, 16, 1, true, false)
+    val line: SourceDataLine = AudioSystem.getSourceDataLine(format)
+    try {
+        line.open(format, 44_100 / 10 * 2)
+        line.start()
+    } catch (error: Exception) {
+        line.close()
+        throw error
+    }
+    return object : KeepAliveLine {
+        override fun write(bytes: ByteArray) { line.write(bytes, 0, bytes.size) }
+        override fun close() { line.close() }
+    }
+}
+
+/**
+ * An idle HDMI or Bluetooth sink wakes late and drops the start of a new stream, which erases the 10 ms
+ * button click and can clip an alarm. While held, a silent stream keeps the device awake so clips start
+ * instantly. Samples alternate +1/-1 LSB (about -90 dBFS, inaudible) so drivers do not gate pure digital silence.
+ */
+internal class AudioKeepAlive(
+    private val openLine: () -> KeepAliveLine = ::openJavaSoundKeepAlive,
+    private val nanoTime: () -> Long = System::nanoTime,
+) : AutoCloseable {
+    private class Worker { val running = AtomicBoolean(true) }
+
+    private val lock = Any()
+    private var worker: Worker? = null
+    private var retryAfterNs = 0L
+    private var closed = false
+
+    fun hold(active: Boolean) {
+        val start: Worker
+        synchronized(lock) {
+            if (!active || closed) {
+                worker?.running?.set(false)
+                worker = null
+                return
+            }
+            if (worker != null || nanoTime() < retryAfterNs) return
+            start = Worker().also { worker = it }
+        }
+        Thread({ run(start) }, "audio-keep-alive").apply { isDaemon = true }.start()
+    }
+
+    private fun run(self: Worker) {
+        var line: KeepAliveLine? = null
+        try {
+            line = openLine()
+            val block = quietBlock()
+            while (self.running.get()) line.write(block)
+        } catch (error: Exception) {
+            synchronized(lock) {
+                if (worker === self) { worker = null; retryAfterNs = nanoTime() + 5_000_000_000L }
+            }
+            System.err.println("Audio warm-up unavailable: ${error.message}")
+        } finally {
+            try { line?.close() } catch (_: Exception) {}
+        }
+    }
+
+    override fun close() = synchronized(lock) {
+        closed = true
+        worker?.running?.set(false)
+        worker = null
+    }
 }
 
 internal interface AudioClip : AutoCloseable {

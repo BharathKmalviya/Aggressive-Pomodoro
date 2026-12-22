@@ -2,18 +2,30 @@ package com.pomodoro.presentation
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -33,11 +45,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pomodoro.domain.FocusTask
@@ -57,6 +77,50 @@ internal fun Phase.displayName(): String = when (this) {
 internal fun timerText(remainingMs: Long): String {
     val seconds = (remainingMs.coerceAtLeast(0) + 999) / 1000
     return "%02d:%02d".format(seconds / 60, seconds % 60)
+}
+
+/** Window and taskbar title: the state and time are readable without opening the app. */
+fun timerWindowTitle(state: SessionState, remainingMs: Long): String {
+    val phase = state.phase.displayName()
+    return when (state.status) {
+        SessionStatus.RUNNING -> "${timerText(remainingMs)} · $phase RUNNING — $PRODUCT_TITLE"
+        SessionStatus.PAUSED -> "${timerText(remainingMs)} · $phase PAUSED — $PRODUCT_TITLE"
+        SessionStatus.WAITING -> "$phase DONE · ACKNOWLEDGE — $PRODUCT_TITLE"
+        SessionStatus.IDLE -> PRODUCT_TITLE
+    }
+}
+
+private const val PRODUCT_TITLE = "Aggressive Pomodoro"
+
+private enum class Glyph { PLAY, PAUSE, LIVE, READY, ALERT }
+
+/** Drawn, not typed: font coverage for media symbols differs between Windows installs. */
+@Composable
+private fun StateGlyph(glyph: Glyph, color: Color, size: Dp = 16.dp, pulse: Boolean = false) {
+    // Only the live dot animates; other glyphs never schedule frames.
+    val beat = if (glyph == Glyph.LIVE && pulse) rememberInfiniteTransition(label = "live pulse").animateFloat(0f, 1f,
+        infiniteRepeatable(tween(1_400, easing = LinearEasing), RepeatMode.Restart), label = "live beat").value else 0f
+    Canvas(Modifier.size(size)) {
+        val w = this.size.width
+        when (glyph) {
+            Glyph.PLAY -> drawPath(Path().apply {
+                moveTo(w * 0.22f, w * 0.1f); lineTo(w * 0.92f, w * 0.5f); lineTo(w * 0.22f, w * 0.9f); close()
+            }, color)
+            Glyph.PAUSE -> {
+                drawRect(color, Offset(w * 0.16f, w * 0.12f), Size(w * 0.24f, w * 0.76f))
+                drawRect(color, Offset(w * 0.60f, w * 0.12f), Size(w * 0.24f, w * 0.76f))
+            }
+            Glyph.LIVE -> {
+                if (pulse) drawCircle(color.copy(alpha = (1f - beat) * 0.55f), radius = w * (0.34f + 0.16f * beat))
+                drawCircle(color, radius = w * 0.34f)
+            }
+            Glyph.READY -> drawCircle(color, radius = w * 0.34f, style = Stroke(w * 0.14f))
+            Glyph.ALERT -> {
+                drawRect(color, Offset(w * 0.42f, w * 0.08f), Size(w * 0.16f, w * 0.54f))
+                drawRect(color, Offset(w * 0.42f, w * 0.74f), Size(w * 0.16f, w * 0.16f))
+            }
+        }
+    }
 }
 
 @Composable
@@ -105,6 +169,22 @@ internal fun TimerPanel(
         SessionStatus.PAUSED -> if (state.pausedForLock) "PAUSED · WAITING FOR DESKTOP" else "PAUSED · CLOCK STOPPED"
         SessionStatus.WAITING -> "YOUR ACKNOWLEDGEMENT REQUIRED"
     }
+    // Stopped must look stopped: amber means the clock is held, muted means nothing has started.
+    val stateColor = when (state.status) {
+        SessionStatus.RUNNING, SessionStatus.WAITING -> accent
+        SessionStatus.PAUSED -> UiColor.paused
+        SessionStatus.IDLE -> UiColor.muted
+    }
+    val stateGlyph = when (state.status) {
+        SessionStatus.RUNNING -> Glyph.LIVE
+        SessionStatus.PAUSED -> Glyph.PAUSE
+        SessionStatus.IDLE -> Glyph.READY
+        SessionStatus.WAITING -> Glyph.ALERT
+    }
+    val tone by animateColorAsState(stateColor, animationSpec = if (motion) tween(220) else snap(), label = "state tone")
+    val surface by animateColorAsState(
+        if (state.status == SessionStatus.PAUSED) UiColor.paused.copy(alpha = 0.07f).compositeOver(UiColor.panel) else UiColor.panel,
+        animationSpec = if (motion) tween(220) else snap(), label = "panel surface")
     val directive = when {
         state.status == SessionStatus.PAUSED -> "DON'T LOSE THE THREAD."
         state.status == SessionStatus.WAITING -> "MAKE THE NEXT MOVE."
@@ -128,8 +208,11 @@ internal fun TimerPanel(
         else -> "Look away from the screen. This break is part of the work."
     }
 
-    Card(modifier.border(1.dp, accent.copy(alpha = if (finalMinute) 1f else 0.45f)),
-        colors = CardDefaults.cardColors(containerColor = UiColor.panel)) {
+    val held = state.status == SessionStatus.PAUSED
+    val live = state.status == SessionStatus.RUNNING
+    Card(modifier.border(if (live || held) 2.dp else 1.dp,
+        if (live || held) tone.copy(alpha = if (finalMinute || held) 1f else 0.85f) else tone.copy(alpha = 0.45f)),
+        colors = CardDefaults.cardColors(containerColor = surface, contentColor = UiColor.text)) {
         val scroll = rememberScrollState()
         Column(
             (if (scrollable) Modifier.verticalScroll(scroll) else Modifier).padding(20.dp),
@@ -141,8 +224,14 @@ internal fun TimerPanel(
                     color = UiColor.muted, fontFamily = FontFamily.Monospace)
             }
             TimerMotion(status, motion) { entrance ->
-                Text(status, modifier = entrance.fillMaxWidth().background(accent.copy(alpha = 0.12f)).padding(12.dp),
-                    color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.sp)
+                Row(entrance.fillMaxWidth().background(tone.copy(alpha = if (live) 0.18f else 0.12f)).height(44.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.width(5.dp).fillMaxHeight().background(tone))
+                    Spacer(Modifier.width(12.dp))
+                    StateGlyph(stateGlyph, tone, size = 18.dp, pulse = motion && live)
+                    Spacer(Modifier.width(10.dp))
+                    Text(status, color = tone, fontWeight = FontWeight.Black, fontSize = 13.sp, letterSpacing = 1.sp)
+                }
             }
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val clockSize = (maxWidth.value / 3.8f).coerceIn(40f, 112f).sp
@@ -150,7 +239,12 @@ internal fun TimerPanel(
                     scaleX = if (motion) emphasis.value else 1f
                     scaleY = if (motion) emphasis.value else 1f
                 },
-                    color = if (finalMinute) accent else UiColor.text,
+                    color = when {
+                        held -> UiColor.paused
+                        state.status == SessionStatus.IDLE -> UiColor.muted
+                        finalMinute -> accent
+                        else -> UiColor.text
+                    },
                     fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Black,
                     fontSize = clockSize, lineHeight = clockSize,
                     textAlign = TextAlign.Center, maxLines = 1)
@@ -163,7 +257,7 @@ internal fun TimerPanel(
                     label = "elapsed progress")
                 LinearProgressIndicator(
                     progress = { if (motion && state.status == SessionStatus.RUNNING) progress else target },
-                    modifier = Modifier.fillMaxWidth().height(8.dp), color = accent,
+                    modifier = Modifier.fillMaxWidth().height(8.dp), color = if (held) UiColor.paused else accent,
                     trackColor = UiColor.panelRaised,
                 )
             }
@@ -185,10 +279,23 @@ internal fun TimerPanel(
                         SessionStatus.PAUSED -> if (focus) "GET BACK TO WORK" else "RESUME BREAK"
                         else -> if (focus) "PAUSE FOCUS" else "PAUSE BREAK"
                     }
-                    Button(onClick = { onCommand(primary) }, modifier = Modifier.fillMaxWidth().height(54.dp),
-                        shape = MaterialTheme.shapes.small,
-                        colors = ButtonDefaults.buttonColors(containerColor = accent)) {
-                        Text(label, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                    // Filled = the clock needs you to start it. Outlined = it is already running; pausing is secondary.
+                    if (state.status == SessionStatus.RUNNING) {
+                        OutlinedButton(onClick = { onCommand(primary) }, modifier = Modifier.fillMaxWidth().height(54.dp),
+                            shape = MaterialTheme.shapes.small, border = BorderStroke(2.dp, accent),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = accent)) {
+                            StateGlyph(Glyph.PAUSE, accent)
+                            Spacer(Modifier.width(10.dp))
+                            Text(label, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                        }
+                    } else {
+                        Button(onClick = { onCommand(primary) }, modifier = Modifier.fillMaxWidth().height(54.dp),
+                            shape = MaterialTheme.shapes.small,
+                            colors = ButtonDefaults.buttonColors(containerColor = accent)) {
+                            StateGlyph(Glyph.PLAY, UiColor.background)
+                            Spacer(Modifier.width(10.dp))
+                            Text(label, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                        }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         listOf(SessionCommand.ResetPhase(state.phaseId) to "RESET BLOCK",

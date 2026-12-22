@@ -287,3 +287,12 @@ Section 28 publication verification (2026-10-22 IST): stable latest v0.3.7 was p
 - [ ] 32.3 Owner runs a real update and confirms the UAC prompt, progress bar and reopen, including a declined prompt.
 - [x] 32.4 Publish v0.3.11 through the release workflow and verify the public release.
 - [x] 32.5 Recheck the installer checksum in the helper and hold the file read-only during installation; all tests pass and msiexec reads the held file.
+
+## 33. Audible first click, reliable alarms and visible timer state
+
+- [x] 33.1 Diagnose: the output is an HDMI monitor and the click is 10 ms; Java Sound opens a clip in about 10-20 ms, so the loss is device wake-up, not application logic.
+- [x] 33.2 Hold the output device awake with a silent stream while input is recent or an alarm is due; test policy, lifecycle and failure backoff.
+- [x] 33.3 Show running, paused, idle and waiting with distinct color, icon, border and button style; add the state to the window title; capture screenshots of each state.
+- [x] 33.4 Update changelog and architecture notes; pass build and all tests.
+- [ ] 33.5 Owner verifies on Windows: first click after launch and after a long idle is audible; a focus alarm after 25 quiet minutes is audible every time; state is clear at a glance.
+- [ ] 33.6 Publish v0.3.12 through the release workflow and verify the public release.
