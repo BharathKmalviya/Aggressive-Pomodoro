@@ -20,7 +20,11 @@ Version 0.3.7 adds default-on pause when Windows is locked, automatic resume onl
 
 The Windows app in v0.3.12, captured from the installed app with sample tasks and history in an isolated demo profile (your real data is never touched). Dialog screenshots are cropped for readability.
 
-A short screen recording shows start, pause, resume, Settings, Reports, and About: [docs/images/demo.mp4](docs/images/demo.mp4).
+A short screen recording shows start, pause, resume, Settings, Reports, and About:
+
+<video src="https://github.com/BharathKmalviya/Aggressive-Pomodoro/raw/main/docs/images/demo.mp4" controls muted width="720">
+  Your viewer cannot play the video inline. <a href="docs/images/demo.mp4">Open docs/images/demo.mp4</a>.
+</video>
 
 Not started: grey timer and a neutral "Ready to commit" banner. The window title also shows the state and time.
 
